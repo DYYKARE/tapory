@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="KB_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="tap_", env_file=".env", extra="ignore")
 
     database_url: str = "sqlite:///./kb.db"
     jwt_secret: str = "dev-secret-change-me-dev-secret-change-me"
