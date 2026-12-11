@@ -80,13 +80,13 @@ jobs:
           context: .
           file: server/Dockerfile
           load: true
-          tags: tapshoulder-server:ci
+          tags: tapory-server:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Scan image (fails on fixable critical/high)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
-          image-ref: tapshoulder-server:ci
+          image-ref: tapory-server:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"

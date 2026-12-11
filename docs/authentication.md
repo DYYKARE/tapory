@@ -15,7 +15,7 @@ TAP_PASSWORD_AUTH=false                   # SSO only
 Only accounts on an allowed domain can sign in (for Google Workspace the `hd` claim must
 match too, and the email must be verified). Other providers: set `TAP_OIDC_ISSUER`
 (discovery is used). With password sign-in off, create an agent token on the panel's
-Agents page and run `tap login <url> --token tsha_...`.
+Agents page and run `tap login <url> --token tpr_...`.
 
 | Role | Can |
 |---|---|

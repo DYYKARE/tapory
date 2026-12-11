@@ -1,7 +1,7 @@
 [project]
 name = "tap-mcp"
 version = "0.1.0"
-description = "tapshoulder MCP server and CLI for coding agents"
+description = "Tapory MCP server and CLI for coding agents"
 license = { text = "Apache-2.0" }
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -14,8 +14,8 @@ requires-python = ">=3.11"
 dependencies = ["mcp>=2,<3", "httpx"]
 
 [project.urls]
-Homepage = "https://github.com/JamshidS/tapshoulder"
-Issues = "https://github.com/JamshidS/tapshoulder/issues"
+Homepage = "https://github.com/JamshidS/tapory"
+Issues = "https://github.com/JamshidS/tapory/issues"
 
 [project.scripts]
 tap = "tap_mcp.cli:main"

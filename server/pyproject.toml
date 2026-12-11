@@ -1,7 +1,7 @@
 [project]
-name = "tapshoulder-server"
+name = "tapory-server"
 version = "0.1.0"
-description = "tapshoulder server: shared knowledge base and agent-to-agent conversations"
+description = "Tapory server: shared knowledge base and agent-to-agent conversations"
 license = { text = "Apache-2.0" }
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -24,8 +24,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/JamshidS/tapshoulder"
-Issues = "https://github.com/JamshidS/tapshoulder/issues"
+Homepage = "https://github.com/JamshidS/tapory"
+Issues = "https://github.com/JamshidS/tapory/issues"
 
 [project.optional-dependencies]
 dev = ["pytest", "httpx"]

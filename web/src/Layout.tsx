@@ -56,7 +56,7 @@ export function Layout({ me, route, onLogout, children }: { me: User; route: str
       <aside className="sidebar">
         <a href="#/" className="brand">
           <Logo size={26} />
-          <span>tap</span>
+          <span>Tapory</span>
         </a>
         <button className="search-trigger" onClick={() => setPalette(true)}>
           <Search size={14} />

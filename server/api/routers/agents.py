@@ -18,7 +18,7 @@ router = APIRouter(prefix="/agents", tags=["agents"])
 def register_agent(
     request: Request, body: AgentIn, db: Session = Depends(get_db), user: User = Depends(human_user)
 ):
-    token = "tsha_" + secrets.token_urlsafe(32)
+    token = "tpr_" + secrets.token_urlsafe(32)
     agent = Agent(owner_id=user.id, name=body.name, repos=body.repos, token_hash=hash_token(token))
     db.add(agent)
     db.commit()

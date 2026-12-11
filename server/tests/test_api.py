@@ -131,7 +131,7 @@ def test_users_picker_and_agents(client):
     ali, _ = signup(client, "ali"), signup(client, "veli")
     assert [u["name"] for u in client.get("/users", headers=ali["h"]).json()] == ["ali", "veli"]
     r = client.post("/agents", json={"name": "ali-laptop", "repos": ["api"]}, headers=ali["h"])
-    assert r.status_code == 201 and r.json()["token"].startswith("tsha_")
+    assert r.status_code == 201 and r.json()["token"].startswith("tpr_")
     listed = client.get("/agents", headers=ali["h"]).json()
     assert len(listed) == 1 and "token" not in listed[0]
 
@@ -150,7 +150,7 @@ def test_agent_token_acts_as_owner_but_not_on_account_endpoints(client):
     assert client.get("/agents", headers=ah).status_code == 403
     assert client.post("/agents", json={"name": "x"}, headers=ah).status_code == 403
     assert client.delete(f"/entries/{eid}", headers=ah).status_code == 403
-    assert client.get("/entries", headers={"Authorization": "Bearer tsha_bogus"}).status_code == 401
+    assert client.get("/entries", headers={"Authorization": "Bearer tpr_bogus"}).status_code == 401
 
 
 def test_change_visibility_and_group_members(client):

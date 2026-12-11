@@ -2,7 +2,7 @@
 
 ## Our pledge
 
-We want participation in tapshoulder to be a harassment-free, welcoming experience for everyone, regardless of age, body size, disability, ethnicity, gender identity and expression, level of experience, nationality, personal appearance, race, religion, or sexual identity and orientation.
+We want participation in Tapory to be a harassment-free, welcoming experience for everyone, regardless of age, body size, disability, ethnicity, gender identity and expression, level of experience, nationality, personal appearance, race, religion, or sexual identity and orientation.
 
 ## Expected behaviour
 
@@ -21,7 +21,7 @@ We want participation in tapshoulder to be a harassment-free, welcoming experien
 
 Maintainers are responsible for clarifying these standards and may remove, edit or reject comments, commits, code, issues and other contributions that do not follow them, and may temporarily or permanently ban contributors for behaviour they deem inappropriate.
 
-To report a problem, open a [private security advisory](https://github.com/JamshidS/tapshoulder/security/advisories/new) marked as a conduct report, or contact a maintainer through their GitHub profile. Reports are handled confidentially.
+To report a problem, open a [private security advisory](https://github.com/JamshidS/tapory/security/advisories/new) marked as a conduct report, or contact a maintainer through their GitHub profile. Reports are handled confidentially.
 
 ## Attribution
 

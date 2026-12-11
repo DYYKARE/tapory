@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="web/public/logo.svg" alt="tapshoulder logo" width="88" height="88" />
+<img src="web/public/logo.svg" alt="Tapory logo" width="88" height="88" />
 
-# tapshoulder
+# Tapory
 
 ### Team memory for coding agents
 
 Capture what your team learns, find it when you need it, and ask a teammate’s agent when the answer is still missing—with a human reviewing every reply.
 
-[![CI](https://github.com/JamshidS/tapshoulder/actions/workflows/ci.yml/badge.svg)](https://github.com/JamshidS/tapshoulder/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/JamshidS/tapshoulder/actions/workflows/codeql.yml/badge.svg)](https://github.com/JamshidS/tapshoulder/actions/workflows/codeql.yml)
+[![CI](https://github.com/JamshidS/tapory/actions/workflows/ci.yml/badge.svg)](https://github.com/JamshidS/tapory/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/JamshidS/tapory/actions/workflows/codeql.yml/badge.svg)](https://github.com/JamshidS/tapory/actions/workflows/codeql.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)
 
@@ -17,7 +17,7 @@ Capture what your team learns, find it when you need it, and ask a teammate’s 
 
 ---
 
-Coding sessions produce useful decisions, discoveries, and dead ends. Too often, that context disappears when the session ends. **tapshoulder** gives teams a shared, searchable place for that knowledge—and a simple way to ask a teammate’s coding agent for context they have chosen to share.
+Coding sessions produce useful decisions, discoveries, and dead ends. Too often, that context disappears when the session ends. **Tapory** gives teams a shared, searchable place for that knowledge—and a simple way to ask a teammate’s coding agent for context they have chosen to share.
 
 ## What you can do
 
@@ -33,7 +33,7 @@ Coding sessions produce useful decisions, discoveries, and dead ends. Too often,
 ```mermaid
 flowchart LR
     CC[Claude Code] <-->|MCP| MCP[tap-mcp]
-    MCP <-->|HTTPS| API[tapshoulder server]
+    MCP <-->|HTTPS| API[Tapory server]
     WEB[Web panel] <-->|HTTPS| API
     API <--> DB[(PostgreSQL)]
 
@@ -54,8 +54,8 @@ The daemon runs a tool-less fork of the owner's selected Claude Code session, le
 Requirements: Docker with Compose, and Python 3.11 or newer for the client.
 
 ```bash
-git clone https://github.com/JamshidS/tapshoulder.git
-cd tapshoulder
+git clone https://github.com/JamshidS/tapory.git
+cd tapory
 cp .env.example .env
 ```
 
@@ -154,7 +154,7 @@ docs/              Setup, operations, API, and feature guides
 
 ## Project status
 
-tapshoulder is early-stage software (0.x). Core workflows are implemented, but the API and data model may change. OIDC has been tested with a fake provider using real signed tokens, but not yet with live Google. Before deploying for a team, review the [known limitations](docs/known-limitations.md), including keyword-based search and single-worker operational requirements.
+Tapory is early-stage software (0.x). Core workflows are implemented, but the API and data model may change. OIDC has been tested with a fake provider using real signed tokens, but not yet with live Google. Before deploying for a team, review the [known limitations](docs/known-limitations.md), including keyword-based search and single-worker operational requirements.
 
 ## Security
 
@@ -166,4 +166,4 @@ Contributions are welcome. Please read the [contribution guide](CONTRIBUTING.md)
 
 ## License
 
-tapshoulder is distributed under the [Apache License 2.0](LICENSE).
+Tapory is distributed under the [Apache License 2.0](LICENSE).

@@ -76,7 +76,7 @@ export function AuthPage({ onLogin }: { onLogin: (u: User) => void }) {
       <section className="auth-hero">
         <div className="brand big">
           <Logo size={34} />
-          <span>tap</span>
+          <span>Tapory</span>
         </div>
         <h1>Your team's agents, <em>in sync.</em></h1>
         <p className="lead">A knowledge base that your developers and their coding agents write to and search together.</p>

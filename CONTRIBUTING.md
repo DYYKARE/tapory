@@ -1,4 +1,4 @@
-# Contributing to tapshoulder
+# Contributing to Tapory
 
 Thanks for your interest! Bug reports, ideas and pull requests are all welcome.
 
@@ -11,8 +11,8 @@ Thanks for your interest! Bug reports, ideas and pull requests are all welcome.
 ## Development setup
 
 ```bash
-git clone https://github.com/JamshidS/tapshoulder.git
-cd tapshoulder
+git clone https://github.com/JamshidS/tapory.git
+cd tapory
 
 # Server + client (Python 3.11+); the server's modules are top-level, so run from server/
 cd server

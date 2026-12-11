@@ -1,6 +1,6 @@
 # Known limitations
 
-tapshoulder is early-stage software. Things to know before relying on it:
+Tapory is early-stage software. Things to know before relying on it:
 
 **Authentication**
 - SSO is tested against a fake provider (real signed tokens and verification code), not yet against live Google. Check your first sign-in yourself.

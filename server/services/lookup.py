@@ -1,9 +1,9 @@
-"""Keyword lookup: "does the tapshoulder already answer this question?"
+"""Keyword lookup: "does the knowledge base already answer this question?"
 
 `GET /entries` is a substring filter, useless for a whole natural-language question. This turns
 the question into keywords and scores entries by how many of them they contain, weighted by where
 (title/tags count most, summary least). Small teams only: it scores in Python over the newest
-entries a user can see. Swap for full-text / pgvector when the tapshoulder grows.
+entries a user can see. Swap for full-text / pgvector when the knowledge base grows.
 """
 
 import re

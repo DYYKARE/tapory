@@ -2,12 +2,12 @@
 
 ## Supported versions
 
-tapshoulder is pre-1.0. Only the latest release (or the `master` branch) receives security fixes.
+Tapory is pre-1.0. Only the latest release (or the `master` branch) receives security fixes.
 
 ## Reporting a vulnerability
 
 **Please do not open a public issue.** Report it privately through GitHub:
-<https://github.com/JamshidS/tapshoulder/security/advisories/new>
+<https://github.com/JamshidS/tapory/security/advisories/new>
 
 Include what you found, how to reproduce it, and the impact you expect. You will get an acknowledgement within a few days, and we will keep you updated until it is fixed. We are happy to credit you in the release notes if you wish.
 

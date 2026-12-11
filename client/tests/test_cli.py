@@ -88,7 +88,7 @@ def test_register_and_login_flow_against_server():
         with pytest.raises(TapError, match="tap register"):
             cli.authenticate(http, "a@example.com", "password123", "laptop")  # no account yet
         token = cli.authenticate(http, "a@example.com", "password123", "laptop", name="Ali")
-        assert token.startswith("tsha_")
+        assert token.startswith("tpr_")
         with pytest.raises(TapError, match="Registration failed"):
             cli.authenticate(http, "a@example.com", "password123", "laptop", name="Ali")  # duplicate
 
@@ -102,4 +102,4 @@ def test_token_login_accepts_a_real_token_and_rejects_a_bad_one():
         token = http.post("/agents", json={"name": "x"}, headers={"Authorization": f"Bearer {jwt}"}).json()["token"]
         assert cli.check_token(http, token)["name"] == "Ali"
         with pytest.raises(TapError, match="not accepted"):
-            cli.check_token(http, "tsha_wrong")
+            cli.check_token(http, "tpr_wrong")

@@ -10,7 +10,7 @@ from core.security import decode_access_token, hash_token
 from models import Agent, User
 
 bearer = HTTPBearer(auto_error=False)
-AGENT_PREFIX = "tsha_"
+AGENT_PREFIX = "tpr_"
 
 
 def _unauthorized() -> HTTPException:
@@ -22,7 +22,7 @@ def current_user(
     creds: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> User:
-    """A human session (JWT) or one of their registered agents (tsha_ token).
+    """A human session (JWT) or one of their registered agents (tpr_ token).
 
     An agent acts as its owner, but only on endpoints that use this dependency;
     account/admin endpoints use `human_user` below. Also applies the per-principal
