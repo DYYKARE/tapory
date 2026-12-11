@@ -59,10 +59,14 @@ if (web := _web_dir()) is not None:
     # The panel uses hash routing, so only "/" and its assets need serving.
     app.mount("/assets", StaticFiles(directory=web / "assets"), name="assets")
 
+    # Logo / favicon copied from web/public by the build. Served from a fixed allow-list built at
+    # startup, so no part of the request ever reaches a file path.
+    _svgs = {f.name: f for f in web.glob("*.svg")}
+
     @app.get("/{name}.svg", include_in_schema=False)
-    def root_svg(name: str):  # logo / favicon copied from web/public by the build
-        f = web / f"{name}.svg"
-        if "/" in name or not f.is_file():
+    def root_svg(name: str):
+        f = _svgs.get(f"{name}.svg")
+        if f is None:
             raise HTTPException(404)
         return FileResponse(f, media_type="image/svg+xml")
 
