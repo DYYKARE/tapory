@@ -25,7 +25,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
           const res = await fetch("/events", { headers: { Authorization: `Bearer ${getToken()}` }, signal: ctl.signal });
           if (res.status === 401) {
             setToken(null);
-            window.dispatchEvent(new Event("kb-logout"));
+            window.dispatchEvent(new Event("tap-logout"));
             return;
           }
           if (!res.ok || !res.body) throw new Error(String(res.status));

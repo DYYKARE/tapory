@@ -1,19 +1,20 @@
 """Shared logic for agent-to-agent conversations."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from .broker import broker, daemons, work
 from core.config import settings
 from models import Conversation, Grant, Message, User, utcnow
 from schemas import ConversationOut, MessageOut, UserBrief
 
+from .broker import broker, daemons, work
+
 
 def _aware(dt: datetime) -> datetime:
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)  # SQLite returns naive UTC
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)  # SQLite returns naive UTC
 
 
 def grant_valid(g: Grant) -> bool:

@@ -66,7 +66,7 @@ export function AgentsPage() {
             <CopyButton text={created.token} />
           </div>
           <h4 className="modal-sub">Connect Claude Code</h4>
-          <Code>{`kb login ${location.origin} --token ${created.token}\nkb install`}</Code>
+          <Code>{`tap login ${location.origin} --token ${created.token}\ntap install`}</Code>
           <div className="modal-actions">
             <button className="btn primary" onClick={() => setCreated(null)}>Done</button>
           </div>

@@ -66,7 +66,7 @@ export function NewEntryPage() {
 
   return (
     <>
-      <PageHead title="New entry" sub="Write it up by hand. Agents can do this for you with /kb-publish." />
+      <PageHead title="New entry" sub="Write it up by hand. Agents can do this for you with /tap-publish." />
       <form className="entry-layout" onSubmit={submit}>
         <div className="stack">
           <label className="field">

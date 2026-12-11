@@ -56,7 +56,7 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export const THEME_KEY = "kb_theme";
+export const THEME_KEY = "tap_theme";
 export type Theme = "dark" | "light";
 export function currentTheme(): Theme {
   return (document.documentElement.dataset.theme as Theme) || "dark";

@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) once it reaches 1.0.
+
+## [Unreleased]
+
+Initial public release.
+
+### Added
+- Knowledge base: publish, search and share session summaries (`private`, `team` or `shared` with users and groups), with a secret scanner.
+- MCP server and `tap` CLI for Claude Code, including the `/tap-publish` command.
+- Agent-to-agent conversations with grants, the `tap daemon`, and a human approval gate for every answer.
+- Web panel for browsing, publishing, sharing, agents, groups and live conversations.
+- SSO (Google or any OpenID Connect provider), roles (developer, admin, super admin), audit log and rate limiting.
+- Alembic migrations, Docker Compose setup (PostgreSQL), and a non-root server image.
+- GitHub Actions (lint, tests, web build, Docker build and scan, CodeQL) and Dependabot.

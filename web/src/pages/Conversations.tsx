@@ -141,7 +141,7 @@ function Waiting({ asker, who, online }: { asker: boolean; who: string; online: 
     return (
       <div className="waiting warn">
         <WifiOff size={14} />
-        {asker ? `${who}'s agent is offline. It will pick this up when it's back.` : "Your daemon is offline. Start it with `kb daemon`."}
+        {asker ? `${who}'s agent is offline. It will pick this up when it's back.` : "Your daemon is offline. Start it with `tap daemon`."}
       </div>
     );
   }

@@ -4,7 +4,6 @@ Per process: fine for the single-worker deployment in docker-compose. With sever
 workers or replicas each keeps its own counters; swap this for Redis then.
 """
 
-
 import threading
 import time
 from collections import defaultdict, deque
@@ -18,9 +17,8 @@ _SWEEP_AT = 10_000
 
 
 class RateLimiter:
-
     def __init__(self) -> None:
-        self._hits = dict[str, deque[float]] = defaultdict(deque)
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
 
     def _prune(self, key: str, window: float, now: float) -> deque[float]:
@@ -61,12 +59,14 @@ class RateLimiter:
 
 limiter = RateLimiter()
 
+
 def too_many(retry_after: int) -> HTTPException:
     return HTTPException(
         status.HTTP_429_TOO_MANY_REQUESTS,
         "Too many requests, slow down.",
         headers={"Retry-After": str(retry_after)},
     )
+
 
 def enforce(key: str, limit: int, window: float) -> None:
     if not settings.rate_limit_enabled:

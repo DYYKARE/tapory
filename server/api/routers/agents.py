@@ -4,12 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ...services.audit import record
-from ...core.db import get_db
-from ..deps import human_user
-from ...models import Agent, User
-from ...schemas import AgentCreated, AgentIn, AgentOut
-from ...core.security import hash_token
+from api.deps import human_user
+from core.db import get_db
+from core.security import hash_token
+from models import Agent, User
+from schemas import AgentCreated, AgentIn, AgentOut
+from services.audit import record
 
 router = APIRouter(prefix="/agents", tags=["agents"])
 

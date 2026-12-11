@@ -51,7 +51,7 @@ export function EntriesPage({ me }: { me: User }) {
       const el = e.target as HTMLElement;
       if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) {
         e.preventDefault();
-        document.getElementById("kb-search")?.focus();
+        document.getElementById("tap-search")?.focus();
       }
     };
     window.addEventListener("keydown", on);
@@ -72,7 +72,7 @@ export function EntriesPage({ me }: { me: User }) {
       <div className="toolbar">
         <label className="search-field">
           <Search size={16} />
-          <input id="kb-search" placeholder="Search titles, summaries, decisions…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input id="tap-search" placeholder="Search titles, summaries, decisions…" value={q} onChange={(e) => setQ(e.target.value)} />
           <Kbd>/</Kbd>
         </label>
         <label className="filter">
@@ -103,8 +103,8 @@ export function EntriesPage({ me }: { me: User }) {
           <Empty icon={Search} title="No matching entries">Try a different search, or clear the filters.</Empty>
         ) : (
           <Empty icon={BookOpen} title="Nothing here yet">
-            <p>Connect Claude Code, then run <code>/kb-publish</code> at the end of a session. Or <a href="#/new">write an entry by hand</a>.</p>
-            <Code>{`kb login ${location.origin} --token <token from the Agents page>\nkb install`}</Code>
+            <p>Connect Claude Code, then run <code>/tap-publish</code> at the end of a session. Or <a href="#/new">write an entry by hand</a>.</p>
+            <Code>{`tap login ${location.origin} --token <token from the Agents page>\ntap install`}</Code>
           </Empty>
         )
       ) : (

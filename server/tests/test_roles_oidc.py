@@ -1,38 +1,36 @@
 import base64
 import hashlib
 import os
+import tempfile as _tempfile
 import time
 from urllib.parse import parse_qs, urlparse
-
-import tempfile as _tempfile
 
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
 # and the long-poll / SSE endpoints read from a thread pool while other requests write. Concurrent
 # use of a single sqlite3 connection segfaults. A file gives every thread its own connection.
-os.environ.setdefault("KB_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="kbtest-") + "/test.db")
-os.environ["KB_RATE_LIMIT_ENABLED"] = "false"
+os.environ.setdefault("TAP_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="taptest-") + "/test.db")
+os.environ["TAP_RATE_LIMIT_ENABLED"] = "false"
 
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
 
 from auth import oidc
+from auth.roles import sync_super_admins
 from core.config import settings
 from core.db import Base, SessionLocal, engine
-from main import app
-from core.migrate import ensure_schema
-from models import AuditLog, User
 from core.ratelimit import limiter
-from auth.roles import sync_super_admins
+from main import app
+from models import AuditLog, User
 
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
+    monkeypatch.setattr(settings, "super_admin_emails", "ali@example.com,root@example.com")  # first test user is the admin
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     limiter.clear()
@@ -57,9 +55,10 @@ def audit_actions(db=None):
 # ------------------------------------------------------------------ roles
 
 
-def test_default_role_and_legacy_bootstrap(client):
+def test_default_role_without_configured_super_admins(client, monkeypatch):
+    monkeypatch.setattr(settings, "super_admin_emails", "")
     ali, veli = signup(client, "ali"), signup(client, "veli")
-    assert (ali["role"], veli["role"]) == ("super_admin", "developer")  # no super admins configured
+    assert (ali["role"], veli["role"]) == ("developer", "developer")  # nobody is promoted automatically
     me = client.get("/auth/me", headers=veli["h"]).json()
     assert me["role"] == "developer" and me["is_admin"] is False
 
@@ -125,7 +124,7 @@ def test_role_changes_are_audited_and_agent_tokens_are_refused(client):
 
 
 def test_config_is_the_source_of_truth_for_super_admins(client, monkeypatch):
-    signup(client, "root")  # legacy bootstrap: super_admin
+    signup(client, "root")  # super admin via config
     dev = signup(client, "dev")
     monkeypatch.setattr(settings, "super_admin_emails", "dev@example.com")
     with SessionLocal() as db:
@@ -133,19 +132,6 @@ def test_config_is_the_source_of_truth_for_super_admins(client, monkeypatch):
         roles = {u.email: u.role for u in db.query(User)}
     assert roles == {"root@example.com": "admin", "dev@example.com": "super_admin"}
     assert dev["id"]
-
-
-def test_old_schema_is_migrated_without_losing_admins(tmp_path):
-    eng = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
-    with eng.begin() as c:
-        c.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY, email VARCHAR(255), name VARCHAR(120), "
-                       "password_hash VARCHAR(255), is_admin BOOLEAN NOT NULL, created_at DATETIME)"))
-        c.execute(text("INSERT INTO users (email, name, is_admin) VALUES ('a@x.com','A',1), ('b@x.com','B',0)"))
-    ensure_schema(eng)
-    ensure_schema(eng)  # idempotent
-    with eng.connect() as c:
-        assert dict(c.execute(text("SELECT email, role FROM users")).all()) == {"a@x.com": "super_admin", "b@x.com": "developer"}
-        assert "is_admin" not in [r[1] for r in c.execute(text("PRAGMA table_info(users)"))]
 
 
 # ------------------------------------------------------------------- OIDC
@@ -201,7 +187,7 @@ def test_google_sign_in_creates_a_developer(client, sso):
     assert ("auth.oidc_login", {"created": True}) in audit_actions()
 
     # PKCE: the challenge sent to the provider matches the verifier kept in the signed cookie
-    verifier = jwt.decode(start.cookies["kb_oidc"], options={"verify_signature": False})["verifier"]
+    verifier = jwt.decode(start.cookies["tap_oidc"], options={"verify_signature": False})["verifier"]
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     assert parse_qs(urlparse(start.headers["location"]).query)["code_challenge"] == [challenge]
 

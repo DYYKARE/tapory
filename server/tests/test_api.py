@@ -1,22 +1,23 @@
 import os
-
 import tempfile as _tempfile
 
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
 # and the long-poll / SSE endpoints read from a thread pool while other requests write. Concurrent
 # use of a single sqlite3 connection segfaults. A file gives every thread its own connection.
-os.environ.setdefault("KB_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="kbtest-") + "/test.db")
-os.environ["KB_RATE_LIMIT_ENABLED"] = "false"
+os.environ.setdefault("TAP_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="taptest-") + "/test.db")
+os.environ["TAP_RATE_LIMIT_ENABLED"] = "false"
 
 import pytest
 from fastapi.testclient import TestClient
 
+from core.config import settings
 from core.db import Base, engine
 from main import app
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
+    monkeypatch.setattr(settings, "super_admin_emails", "ali@example.com,root@example.com")  # first test user is the admin
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     with TestClient(app) as c:
@@ -40,11 +41,20 @@ def publish(client, who, **kw):
     return r.json()["id"]
 
 
+def test_placeholder_jwt_secret_is_refused_on_a_real_database(monkeypatch):
+    from core.config import settings
+
+    monkeypatch.setattr(settings, "jwt_secret", "change-me-openssl-rand-hex-32")
+    monkeypatch.setattr(settings, "database_url", "postgresql+psycopg://u:p@db/x")
+    with pytest.raises(RuntimeError, match="TAP_JWT_SECRET"), TestClient(app):
+        pass
+
+
 def test_auth_required(client):
     assert client.get("/entries").status_code == 401
 
 
-def test_first_user_is_admin_and_login_fails_with_bad_password(client):
+def test_configured_super_admin_is_admin_and_login_fails_with_bad_password(client):
     ali = signup(client, "ali")
     assert ali["admin"] is True
     assert signup(client, "veli")["admin"] is False
@@ -121,7 +131,7 @@ def test_users_picker_and_agents(client):
     ali, _ = signup(client, "ali"), signup(client, "veli")
     assert [u["name"] for u in client.get("/users", headers=ali["h"]).json()] == ["ali", "veli"]
     r = client.post("/agents", json={"name": "ali-laptop", "repos": ["api"]}, headers=ali["h"])
-    assert r.status_code == 201 and r.json()["token"].startswith("kba_")
+    assert r.status_code == 201 and r.json()["token"].startswith("tsha_")
     listed = client.get("/agents", headers=ali["h"]).json()
     assert len(listed) == 1 and "token" not in listed[0]
 
@@ -140,7 +150,7 @@ def test_agent_token_acts_as_owner_but_not_on_account_endpoints(client):
     assert client.get("/agents", headers=ah).status_code == 403
     assert client.post("/agents", json={"name": "x"}, headers=ah).status_code == 403
     assert client.delete(f"/entries/{eid}", headers=ah).status_code == 403
-    assert client.get("/entries", headers={"Authorization": "Bearer kba_bogus"}).status_code == 401
+    assert client.get("/entries", headers={"Authorization": "Bearer tsha_bogus"}).status_code == 401
 
 
 def test_change_visibility_and_group_members(client):

@@ -77,7 +77,7 @@ export function SharingPage({ me }: { me: Brief }) {
         <div className="section-title"><Cpu size={16} /> Your daemon</div>
         <p className="small"><span className={`dot-status ${daemon?.online ? "on" : ""}`}>{daemon?.online ? "Online" : "Offline"}</span></p>
         <p className="small muted">The daemon runs on your machine, answers from the session you share, and never lets anyone see the session itself.</p>
-        {daemon && !daemon.online && <Code>{"kb daemon"}</Code>}
+        {daemon && !daemon.online && <Code>{"tap daemon"}</Code>}
       </section>
 
       <section className="panel">

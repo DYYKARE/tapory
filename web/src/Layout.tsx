@@ -1,6 +1,7 @@
+import { Logo } from "./Logo";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Activity as ActivityIcon, Bot, BookMarked, CornerDownLeft, FileText, Library, LogOut, Moon, Plus,
+  Activity as ActivityIcon, Bot, CornerDownLeft, FileText, Library, LogOut, Moon, Plus,
   MessagesSquare, Search, Share2, Shield, Sun, type LucideIcon,
 } from "lucide-react";
 import { api, type Conv, type Entry, type User } from "./api";
@@ -54,10 +55,8 @@ export function Layout({ me, route, onLogout, children }: { me: User; route: str
     <div className="app">
       <aside className="sidebar">
         <a href="#/" className="brand">
-          <span className="logo">
-            <BookMarked size={16} />
-          </span>
-          <span>KB</span>
+          <Logo size={26} />
+          <span>tap</span>
         </a>
         <button className="search-trigger" onClick={() => setPalette(true)}>
           <Search size={14} />

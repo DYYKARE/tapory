@@ -1,29 +1,29 @@
 import os
+import tempfile as _tempfile
 import threading
 import time
 from datetime import timedelta
 
-import tempfile as _tempfile
-
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
 # and the long-poll / SSE endpoints read from a thread pool while other requests write. Concurrent
 # use of a single sqlite3 connection segfaults. A file gives every thread its own connection.
-os.environ.setdefault("KB_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="kbtest-") + "/test.db")
-os.environ["KB_RATE_LIMIT_ENABLED"] = "false"
+os.environ.setdefault("TAP_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="taptest-") + "/test.db")
+os.environ["TAP_RATE_LIMIT_ENABLED"] = "false"
 
 import pytest
 from fastapi.testclient import TestClient
 
-from services.broker import broker, daemons, work
 from core.config import settings
 from core.db import Base, SessionLocal, engine
-from main import app
-from models import AuditLog, Grant, utcnow
 from core.ratelimit import limiter
+from main import app
+from models import Grant, utcnow
+from services.broker import broker, daemons, work
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
+    monkeypatch.setattr(settings, "super_admin_emails", "ali@example.com,root@example.com")  # first test user is the admin
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     limiter.clear()

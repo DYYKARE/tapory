@@ -1,6 +1,6 @@
 """Local daemon: answers teammates' questions from ONE shared Claude Code session.
 
-It runs on the owner's machine and only ever calls out to the KB server. For each pending
+It runs on the owner's machine and only ever calls out to the tap server. For each pending
 question it forks the granted session in a separate, tool-less `claude -p` process, so the
 live session is never touched and the responder can read nothing but that conversation's
 context. The reply goes back as a DRAFT; a human approves it in the panel before anyone
@@ -12,7 +12,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -132,10 +131,10 @@ def _say(msg: str) -> None:
     print(msg, flush=True)  # visible at once under nohup/systemd, where stdout is block-buffered
 
 
-def run_once(kb: Tap, attempts: dict[int, int], root: Path = PROJECTS, log=_say) -> int:
+def run_once(tap: Tap, attempts: dict[int, int], root: Path = PROJECTS, log=_say) -> int:
     """Draft an answer for every waiting question. Returns how many drafts were submitted."""
     sent = 0
-    for item in kb.pending():
+    for item in tap.pending():
         mid = item["message_id"]
         if attempts.get(mid, 0) >= MAX_ATTEMPTS:
             continue
@@ -143,32 +142,32 @@ def run_once(kb: Tap, attempts: dict[int, int], root: Path = PROJECTS, log=_say)
         log(f"question #{mid} from {item['asker']['name']} (conversation {item['conversation_id']})")
         cid = item["conversation_id"]
         try:
-            kb.set_working(cid, mid)  # progress signal for both panels; never blocks the answer
+            tap.set_working(cid, mid)  # progress signal for both panels; never blocks the answer
         except TapError:
             pass
         try:
             text = answer(item, root)
-            kb.submit_draft(cid, mid, text, ["shared session"])
+            tap.submit_draft(cid, mid, text, ["shared session"])
             sent += 1
             log("  draft submitted; waiting for your approval in the panel")
         except (AnswerError, TapError) as e:
             log(f"  failed ({attempts[mid]}/{MAX_ATTEMPTS}): {e}")
             try:
-                kb.clear_working(cid, mid)
+                tap.clear_working(cid, mid)
             except TapError:
                 pass
     return sent
 
-def serve(kb: Tap, interval: float = 4.0, root: Path = PROJECTS, log=_say) -> None:
+def serve(tap: Tap, interval: float = 4.0, root: Path = PROJECTS, log=_say) -> None:
     attempts: dict[int, int] = {}
     last_beat = 0.0
-    log("kb daemon running. Questions are answered from sessions you shared; you approve each answer in the panel.")
+    log("tap daemon running. Questions are answered from sessions you shared; you approve each answer in the panel.")
     while True:
         try:
             if time.monotonic() - last_beat > 30:
-                kb.heartbeat(scan_sessions(root))
+                tap.heartbeat(scan_sessions(root))
                 last_beat = time.monotonic()
-            run_once(kb, attempts, root, log)
+            run_once(tap, attempts, root, log)
         except TapError as e:
             log(f"server: {e}")
         except Exception as e:  # keep the daemon alive

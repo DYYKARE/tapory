@@ -2,7 +2,7 @@
 
 - admin: everything an admin can do (groups, audit log, user list) except change roles.
 - super_admin: additionally promotes/demotes admins. Super admins are defined only by
-  KB_SUPER_ADMIN_EMAILS; no endpoint can create one, so nobody can escalate to it.
+  TAP_SUPER_ADMIN_EMAILS; no endpoint can create one, so nobody can escalate to it.
 """
 
 from sqlalchemy import select

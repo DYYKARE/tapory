@@ -8,7 +8,7 @@ import asyncio
 import threading
 import time
 from collections import defaultdict
-from typing import Iterable
+from collections.abc import Iterable
 
 
 class Broker:
@@ -25,7 +25,7 @@ class Broker:
 
     def unsubscribe(self, user_id: int, q: asyncio.Queue) -> None:
         with self._lock:
-            self._subs[user_id] = [(l, x) for l, x in self._subs[user_id] if x is not q]
+            self._subs[user_id] = [(loop, x) for loop, x in self._subs[user_id] if x is not q]
             if not self._subs[user_id]:
                 del self._subs[user_id]
 

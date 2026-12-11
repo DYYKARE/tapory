@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Request
 from sqlalchemy import delete
@@ -41,6 +41,6 @@ def record(
 
 
 def purge_old(db: Session) -> None:
-    cutoff = datetime.now(timezone.utc) - timedelta(days=settings.audit_retention_days)
+    cutoff = datetime.now(UTC) - timedelta(days=settings.audit_retention_days)
     db.execute(delete(AuditLog).where(AuditLog.ts < cutoff))
     db.commit()

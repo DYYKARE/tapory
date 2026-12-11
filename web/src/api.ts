@@ -1,4 +1,4 @@
-const TOKEN_KEY = "kb_token";
+const TOKEN_KEY = "tap_token";
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (t: string | null) =>
@@ -51,7 +51,7 @@ export async function api<T>(
   });
   if (res.status === 401 && token) {
     setToken(null);
-    window.dispatchEvent(new Event("kb-logout"));
+    window.dispatchEvent(new Event("tap-logout"));
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));

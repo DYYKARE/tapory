@@ -2,15 +2,15 @@ import os
 import tempfile as _tempfile
 
 # File DB, see test_conversations.py for why not "sqlite://".
-os.environ.setdefault("KB_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="kbtest-") + "/test.db")
-os.environ["KB_RATE_LIMIT_ENABLED"] = "false"
+os.environ.setdefault("TAP_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="taptest-") + "/test.db")
+os.environ["TAP_RATE_LIMIT_ENABLED"] = "false"
 
 import pytest
 from fastapi.testclient import TestClient
 
 from core.db import Base, engine
-from services.lookup import keywords, norm
 from main import app
+from services.lookup import keywords, norm
 
 
 @pytest.fixture()

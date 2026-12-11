@@ -6,7 +6,7 @@ from pathlib import Path
 
 import httpx
 
-CONFIG_PATH = Path(os.environ.get("KB_CONFIG", Path.home() / ".config" / "kb" / "config.json"))
+CONFIG_PATH = Path(os.environ.get("TAP_CONFIG", Path.home() / ".config" / "tap" / "config.json"))
 
 class TapError(Exception):
     pass
@@ -16,8 +16,8 @@ def load_config() -> dict:
     if CONFIG_PATH.exists():
         cfg = json.loads(CONFIG_PATH.read_text())
     # Environment wins over the file.
-    cfg["url"] = os.environ.get("KB_URL", cfg.get("url", "")).rstrip("/")
-    cfg["token"] = os.environ.get("KB_TOKEN", cfg.get("token", ""))
+    cfg["url"] = os.environ.get("TAP_URL", cfg.get("url", "")).rstrip("/")
+    cfg["token"] = os.environ.get("TAP_TOKEN", cfg.get("token", ""))
     return cfg
 
 def save_config(url: str, token: str) -> None:
@@ -34,7 +34,7 @@ class Tap:
                 url, token = url or cfg["url"], token or cfg["token"]
             if not url or not token:
                 raise TapError(
-                    "KB is not configured. Run `kb login`, or set KB_URL and KB_TOKEN."
+                    "tap is not configured. Run `tap login`, or set TAP_URL and TAP_TOKEN."
                 )
             http = httpx.Client(base_url=url, headers={"Authorization": f"Bearer {token}"}, timeout=15)
         self.http = http
@@ -43,7 +43,7 @@ class Tap:
         try:
             r = self.http.request(method, path, **kw)
         except httpx.HTTPError as e:
-            raise TapError(f"Cannot reach the KB server: {e}") from e
+            raise TapError(f"Cannot reach the tap server: {e}") from e
         if r.status_code >= 400:
             try:
                 detail = r.json().get("detail", r.text)

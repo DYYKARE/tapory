@@ -1,6 +1,15 @@
 [project]
 name = "tapshoulder-server"
 version = "0.1.0"
+description = "tapshoulder server: shared knowledge base and agent-to-agent conversations"
+license = { text = "Apache-2.0" }
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
 requires-python = ">=3.11"
 dependencies = [
   "fastapi",
@@ -11,13 +20,21 @@ dependencies = [
   "httpx",
   "psycopg[binary]",
   "email-validator",
+  "alembic",
 ]
+
+[project.urls]
+Homepage = "https://github.com/JamshidS/tapshoulder"
+Issues = "https://github.com/JamshidS/tapshoulder/issues"
 
 [project.optional-dependencies]
 dev = ["pytest", "httpx"]
 
 [tool.setuptools.packages.find]
-include = ["app*"]
+include = ["api*", "auth*", "core*", "services*"]
+
+[tool.setuptools]
+py-modules = ["main", "models", "schemas"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

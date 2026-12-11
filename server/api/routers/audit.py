@@ -1,13 +1,13 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ...core.db import get_db
-from ..deps import admin_user, human_user
-from ...models import AuditLog, User
-from ...schemas import AuditOut, UserBrief
+from api.deps import admin_user, human_user
+from core.db import get_db
+from models import AuditLog, User
+from schemas import AuditOut, UserBrief
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 
@@ -33,7 +33,7 @@ def to_out(db: Session, rows: list[AuditLog]) -> list[AuditOut]:
 
 def _utc(dt: datetime | None) -> datetime | None:
     # SQLite stores naive UTC; normalise so comparisons work on every backend.
-    return dt.astimezone(timezone.utc).replace(tzinfo=None) if dt and dt.tzinfo else dt
+    return dt.astimezone(UTC).replace(tzinfo=None) if dt and dt.tzinfo else dt
 
 
 @router.get("", response_model=list[AuditOut])

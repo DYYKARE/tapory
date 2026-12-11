@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /server
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /client
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    groups:
+      # Vite and its React plugin must move together (plugin majors track Vite majors).
+      vite-toolchain:
+        patterns: ["vite", "esbuild", "@vitejs/*"]
+      web-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /server
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
