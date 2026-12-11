@@ -1,153 +1,169 @@
 <div align="center">
 
-<img src="web/public/logo.svg" alt="tapshoulder logo" width="96" height="96" />
+<img src="web/public/logo.svg" alt="tapshoulder logo" width="88" height="88" />
 
 # tapshoulder
 
-**A shared knowledge base for teams that work with coding agents.**
-Publish what you learned in a session, search what your teammates learned, and let agents ask each other, with a human approving every answer.
+### Team memory for coding agents
+
+Capture what your team learns, find it when you need it, and ask a teammate’s agent when the answer is still missing—with a human reviewing every reply.
 
 [![CI](https://github.com/JamshidS/tapshoulder/actions/workflows/ci.yml/badge.svg)](https://github.com/JamshidS/tapshoulder/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/JamshidS/tapshoulder/actions/workflows/codeql.yml/badge.svg)](https://github.com/JamshidS/tapshoulder/actions/workflows/codeql.yml)
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab.svg)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)
 
 </div>
 
 ---
 
-## Why
+Coding sessions produce useful decisions, discoveries, and dead ends. Too often, that context disappears when the session ends. **tapshoulder** gives teams a shared, searchable place for that knowledge—and a simple way to ask a teammate’s coding agent for context they have chosen to share.
 
-Every Claude Code session produces decisions, dead ends and context that vanish when the terminal closes.
-tapshoulder keeps them: sessions become searchable entries, and when the answer is not written down yet, you can "tap a teammate on the shoulder" through their agent without interrupting them.
+## What you can do
 
-## Features
-
-- **Session knowledge base.** Publish a summary of a coding session with one command (`/tap-publish`); search by text, repo or tag.
-- **Visibility you control.** Entries are `private` by default, or shared with the team, specific users or groups. Hidden entries return 404.
-- **Agent-to-agent conversations.** Ask a teammate's agent a question; it answers from one session they chose to share, and **a human approves every answer** before it is sent.
-- **Knowledge-base first.** Before bothering anyone, a question is matched against existing entries.
-- **MCP server and CLI.** Works inside Claude Code through the [Model Context Protocol](https://modelcontextprotocol.io); `tap install` wires it up.
-- **Web panel.** Browse, publish, manage sharing, agents, groups and live conversations.
-- **Built for teams.** SSO (Google or any OpenID Connect provider), roles (developer, admin, super admin), an audit log that never stores entry text, rate limits, and a secret scanner that blocks credentials from being published.
+- **Save session knowledge.** Draft and publish a session summary with `/tap-publish`; review it before it goes live.
+- **Find what the team knows.** Search entries by text, repository, or tag before repeating an investigation.
+- **Choose who can see each entry.** Keep it private, share it with the team, or select specific users and groups. Private entries are hidden from unauthorized users.
+- **Ask a teammate’s agent.** When the knowledge base has no answer, ask about a session the owner has granted access to. The owner reviews, edits, or declines the draft before it is sent.
+- **Work where you code.** Connect through the `tap` CLI and MCP server, then use the web panel to manage entries, sharing, agents, groups, and conversations.
+- **Give teams administrative controls.** Configure password or OIDC sign-in, roles, audit events, rate limits, and secret scanning for published entries.
 
 ## How it works
 
+```mermaid
+flowchart LR
+    CC[Claude Code] <-->|MCP| MCP[tap-mcp]
+    MCP <-->|HTTPS| API[tapshoulder server]
+    WEB[Web panel] <-->|HTTPS| API
+    API <--> DB[(PostgreSQL)]
+
+    ASK[Asking agent] -->|ask teammate| API
+    API -->|question for an approved session| DAEMON[Owner's tap daemon]
+    DAEMON -->|tool-less session fork| CLAUDE[Claude Code]
+    CLAUDE --> DAEMON
+    DAEMON -->|draft answer| API
+    API -->|review, edit, or decline| WEB
 ```
- Claude Code ──MCP──► tap-mcp ──HTTPS──► tapshoulder server ◄──HTTPS── web panel
-                                              │   ▲
-                                              ▼   │
-                                  PostgreSQL / SQLite
 
- asker's agent ──ask_teammate──► server ──► owner's `tap daemon` ──► claude -p --resume <session> --fork-session
-                                             ▲                         (tool-less fork, live session untouched)
-                       asker ◄── answer ─────┴──── owner approves / edits / declines the draft in the panel
-```
+The daemon runs a tool-less fork of the owner's selected Claude Code session, leaving the live session untouched. Every agent-generated response requires human approval. See [Agent-to-agent conversations](docs/agent-conversations.md) for details.
 
-More detail in [docs/agent-conversations.md](docs/agent-conversations.md).
+## Get started
 
-## Quick start
+### 1. Run the server
 
-You need Docker with Compose, and Python 3.11+ for the client.
-
-**1. Start the server** (PostgreSQL included):
+Requirements: Docker with Compose, and Python 3.11 or newer for the client.
 
 ```bash
 git clone https://github.com/JamshidS/tapshoulder.git
 cd tapshoulder
-cp .env.example .env            # set TAP_JWT_SECRET (e.g. `openssl rand -hex 32`) and TAP_SUPER_ADMIN_EMAILS
+cp .env.example .env
+```
+
+Set `TAP_JWT_SECRET` in `.env` to a strong random value (for example, generate one with `openssl rand -hex 32`). Set `TAP_SUPER_ADMIN_EMAILS` to the email address that should receive super-admin access, then start the app:
+
+```bash
 docker compose up --build
 ```
 
-Open <http://localhost:8000> for the web panel, or <http://localhost:8000/docs> for the API.
+Open [http://localhost:8000](http://localhost:8000) for the web panel or [http://localhost:8000/docs](http://localhost:8000/docs) for the interactive API reference.
 
-**2. Connect Claude Code:**
+### 2. Connect Claude Code
+
+In another terminal, from the repository root:
 
 ```bash
-pip install ./client                      # provides the `tap` and `tap-mcp` commands
-tap register http://localhost:8000        # or `tap login` if you already have an account
-tap install                               # shows what changes and asks before writing
+pip install ./client
+tap register http://localhost:8000
+tap install
 ```
 
-**3. Use it.** Ask your agent to search the knowledge base, or run `/tap-publish` at the end of a session. It shows you the draft and publishes only after you approve.
+`tap install` previews its changes and asks before writing them. If you already have an account, use `tap login` instead of `tap register`.
 
-Full guide: [docs/connect-an-agent.md](docs/connect-an-agent.md).
+### 3. Publish and search
+
+Ask Claude Code to search the team knowledge base, or run `/tap-publish` to draft a session summary. Review the draft and approve it to publish. Entries are private by default.
+
+See the full [Claude Code setup guide](docs/connect-an-agent.md) for scopes, manual setup, and the visibility model.
+
+> **Windows PowerShell:** replace `cp .env.example .env` with `Copy-Item .env.example .env`.
 
 ## Configuration
 
-All settings are environment variables prefixed with `TAP_` (or a `.env` file). The most important ones:
+Settings use the `TAP_` prefix and can be set in `.env`. These are the main deployment options:
 
-| Variable | Default | Purpose |
+| Variable | Default | What it controls |
 |---|---|---|
-| `TAP_JWT_SECRET` | dev value | **Required in production.** Signs session tokens. |
-| `TAP_DATABASE_URL` | `sqlite:///./tap.db` | Use PostgreSQL for anything beyond a demo. |
-| `TAP_SUPER_ADMIN_EMAILS` | empty | Comma separated. The only way to become a super admin. |
-| `TAP_PASSWORD_AUTH` | `true` | Set `false` for SSO-only deployments. |
-| `TAP_ALLOW_REGISTRATION` | `true` | Allow self-service sign-up. |
-| `TAP_PUBLIC_URL` | `http://localhost:8000` | Used to build the OIDC redirect URI. |
-| `TAP_OIDC_CLIENT_ID` / `_CLIENT_SECRET` / `_ALLOWED_DOMAINS` | empty | Enable SSO; see [docs/authentication.md](docs/authentication.md). |
-| `TAP_TRUST_PROXY` | `false` | Set `true` only behind a proxy that overwrites `X-Forwarded-For`. |
-| `TAP_AUDIT_RETENTION_DAYS` | `180` | How long audit rows are kept. |
+| `TAP_JWT_SECRET` | Development value | Token signing secret. Set a strong unique value in production. |
+| `TAP_DATABASE_URL` | `sqlite:///./tap.db` | Database connection. Docker Compose configures PostgreSQL. |
+| `TAP_SUPER_ADMIN_EMAILS` | Empty | Comma-separated emails granted super-admin access. |
+| `TAP_PASSWORD_AUTH` | `true` | Set to `false` for SSO-only sign-in. |
+| `TAP_ALLOW_REGISTRATION` | `true` | Enable self-service registration. |
+| `TAP_PUBLIC_URL` | `http://localhost:8000` | Public app URL, used for the OIDC redirect URI. |
+| `TAP_OIDC_CLIENT_ID`, `TAP_OIDC_CLIENT_SECRET` | Empty | OIDC client credentials. |
+| `TAP_OIDC_ALLOWED_DOMAINS` | Empty | Email domains allowed to sign in with OIDC. |
+| `TAP_TRUST_PROXY` | `false` | Trust forwarded client IPs only behind a proxy that overwrites `X-Forwarded-For`. |
 
-The complete list lives in [`server/core/config.py`](server/core/config.py).
+For OIDC setup and the full configuration reference, see [Sign-in and roles](docs/authentication.md) and [`server/core/config.py`](server/core/config.py).
 
 ## Development
 
 ```bash
-# Server (modules are top-level, so run from server/)
+# Server and client
 cd server
-python -m venv .venv && .venv/bin/pip install -e '.[dev]' -e ../client
-.venv/bin/uvicorn main:app --reload        # http://localhost:8000
+python -m venv .venv
+.venv/bin/pip install -e '.[dev]' -e ../client
+.venv/bin/uvicorn main:app --reload
+
+# Server tests (from server/)
 .venv/bin/python -m pytest
 
-# Client tests
-cd ../client && ../server/.venv/bin/python -m pytest
+# Client tests (from the repository root)
+server/.venv/bin/python -m pytest client/tests
 
-# Web panel (proxies API calls to localhost:8000)
-cd ../web && npm ci && npm run dev
+# Web panel (from web/; API calls proxy to localhost:8000)
+cd ../web
+npm ci
+npm run dev
 
-# Lint
+# Python lint (from the repository root)
 ruff check .
 ```
 
-Schema changes are Alembic migrations, see [docs/database-migrations.md](docs/database-migrations.md).
+Database schema updates use Alembic migrations; see [Database migrations](docs/database-migrations.md).
 
-```
-client/tap_mcp/      MCP server, `tap` CLI, daemon, /tap-publish command
-server/main.py       FastAPI app
-server/api/          routers and dependencies
-server/auth/         OIDC and roles
-server/core/         config, db, migrations runner, rate limiting, security
-server/migrations/   Alembic environment and versions
-server/services/     audit, broker, chat, lookup, secret scan
-web/                 React panel (Vite + TypeScript)
-docs/                documentation
+### Project structure
+
+```text
+client/tap_mcp/    MCP server, CLI, daemon, and /tap-publish command
+server/            FastAPI application, API, auth, services, and migrations
+web/               React and TypeScript web panel
+docs/              Setup, operations, API, and feature guides
 ```
 
 ## Documentation
 
-| | |
+| Guide | Covers |
 |---|---|
-| [Connect an agent](docs/connect-an-agent.md) | Install the MCP server, publish and search, visibility model |
-| [Sign-in and roles](docs/authentication.md) | SSO setup, roles and permissions |
-| [Agent-to-agent conversations](docs/agent-conversations.md) | Grants, the daemon, the approval gate |
-| [Audit log and rate limits](docs/audit-and-rate-limits.md) | What is recorded, limits, deployment notes |
-| [Database migrations](docs/database-migrations.md) | Alembic workflow |
-| [API summary](docs/api.md) | Endpoints (full schema at `/docs`) |
-| [Known limitations](docs/known-limitations.md) | What is not done yet |
+| [Connect an agent](docs/connect-an-agent.md) | Install the MCP server, publish and search, and control visibility |
+| [Sign-in and roles](docs/authentication.md) | Password sign-in, OIDC/SSO, roles, and permissions |
+| [Agent-to-agent conversations](docs/agent-conversations.md) | Grants, the daemon, and human approval |
+| [Audit log and rate limits](docs/audit-and-rate-limits.md) | Recorded events, limits, and deployment notes |
+| [Database migrations](docs/database-migrations.md) | Alembic migration workflow |
+| [API summary](docs/api.md) | Endpoint overview; the running app serves the full schema at `/docs` |
+| [Known limitations](docs/known-limitations.md) | Current constraints and operational caveats |
 
-## Status
+## Project status
 
-tapshoulder is **early-stage software** (0.x). The core flows are implemented and tested, but the API and data model may still change. SSO has been tested against a fake provider with real signed tokens, not yet against live Google. Please read [Known limitations](docs/known-limitations.md) before deploying it for a team.
+tapshoulder is early-stage software (0.x). Core workflows are implemented, but the API and data model may change. OIDC has been tested with a fake provider using real signed tokens, but not yet with live Google. Before deploying for a team, review the [known limitations](docs/known-limitations.md), including keyword-based search and single-worker operational requirements.
 
 ## Security
 
-Please do not open public issues for vulnerabilities. See [SECURITY.md](SECURITY.md) for how to report them privately.
+Please report vulnerabilities privately rather than opening a public issue. See [SECURITY.md](SECURITY.md) for reporting instructions.
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) first.
+Contributions are welcome. Please read the [contribution guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before getting started.
 
 ## License
 
-[Apache License 2.0](LICENSE)
+tapshoulder is distributed under the [Apache License 2.0](LICENSE).
