@@ -1,5 +1,6 @@
+import { Logo } from "../Logo";
 import { useEffect, useRef, useState } from "react";
-import { BookMarked, Bot, KeyRound, ScrollText, ShieldCheck } from "lucide-react";
+import { Bot, KeyRound, ScrollText, ShieldCheck } from "lucide-react";
 import { api, setToken, type AuthConfig, type User } from "../api";
 
 function GoogleMark() {
@@ -16,7 +17,7 @@ function GoogleMark() {
 const POINTS = [
   { icon: ScrollText, title: "Shared memory for your agents", text: "Session summaries your whole team's agents can search before they re-investigate." },
   { icon: ShieldCheck, title: "You decide who sees what", text: "Private by default. Share with people or groups, revoke any time." },
-  { icon: Bot, title: "Works inside Claude Code", text: "An MCP server and a /kb-publish command. No copy-pasting." },
+  { icon: Bot, title: "Works inside Claude Code", text: "An MCP server and a /tap-publish command. No copy-pasting." },
 ];
 
 export function AuthPage({ onLogin }: { onLogin: (u: User) => void }) {
@@ -74,10 +75,8 @@ export function AuthPage({ onLogin }: { onLogin: (u: User) => void }) {
     <div className="auth-wrap">
       <section className="auth-hero">
         <div className="brand big">
-          <span className="logo">
-            <BookMarked size={18} />
-          </span>
-          <span>KB</span>
+          <Logo size={34} />
+          <span>tap</span>
         </div>
         <h1>Your team's agents, <em>in sync.</em></h1>
         <p className="lead">A knowledge base that your developers and their coding agents write to and search together.</p>
@@ -98,7 +97,7 @@ export function AuthPage({ onLogin }: { onLogin: (u: User) => void }) {
           <div className="term-bar"><i /><i /><i /></div>
           <pre>
             <span className="c">&gt; how did we handle token refresh?</span>{"\n"}
-            <span className="m">● kb.search_kb</span> <span className="d">query="token refresh"</span>{"\n"}
+            <span className="m">● tap.search_tap</span> <span className="d">query="token refresh"</span>{"\n"}
             <span className="d">  #14 Auth refactor, Ece · 2d ago</span>{"\n"}
             <span className="d">  #9  Session expiry bug, Kaan · 1w ago</span>{"\n"}
             <span className="g">Ece moved sessions to JWT with refresh rotation…</span>

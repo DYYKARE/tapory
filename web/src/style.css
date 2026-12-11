@@ -102,6 +102,7 @@ button { font: inherit; color: inherit; }
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: #fff;
   background: linear-gradient(135deg, #9b8cff, #6350ee); box-shadow: 0 4px 14px rgba(99, 80, 238, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
+.logo-img { display: block; border-radius: 8px; box-shadow: 0 4px 14px rgba(99, 80, 238, 0.45); }
 .search-trigger {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; cursor: pointer; text-align: left;
   color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
