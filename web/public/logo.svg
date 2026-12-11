@@ -1,17 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>Tapory</title>
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#9b8cff"/>
       <stop offset="1" stop-color="#6350ee"/>
     </linearGradient>
-    <clipPath id="c"><rect width="32" height="32" rx="8"/></clipPath>
   </defs>
   <rect width="32" height="32" rx="8" fill="url(#g)"/>
-  <g clip-path="url(#c)">
-    <circle cx="11.5" cy="10.5" r="4.4" fill="#fff"/>
-    <path d="M1 33c0-8.5 4.4-13 10.5-13S22 24.500 22 33z" fill="#fff"/>
+  <!-- A "T": its crossbar is the shoulder line, and the right shoulder is being tapped. -->
+  <g transform="translate(-0.500 1.500)">
+    <rect x="3.500" y="7.500" width="15.500" height="5.400" rx="2.700" fill="#fff"/>
+    <rect x="8.550" y="7.500" width="5.400" height="16.500" rx="2.700" fill="#fff"/>
+    <circle cx="22.600" cy="10.200" r="1.900" fill="#fff"/>
+    <path d="M25.300 7.100a4.400 4.400 0 0 1 0 6.200" stroke="#fff" stroke-width="1.700" stroke-linecap="round" opacity=".9"/>
+    <path d="M27.500 4.800a7 7 0 0 1 0 10.800" stroke="#fff" stroke-width="1.700" stroke-linecap="round" opacity=".5"/>
   </g>
-  <circle cx="21.5" cy="18.5" r="1.9" fill="#fff"/>
-  <path d="M24.6 15.6a4.3 4.3 0 0 1 0 5.8" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
-  <path d="M27 12.9a7.6 7.6 0 0 1 0 11.2" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".5"/>
 </svg>
