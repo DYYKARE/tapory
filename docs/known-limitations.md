@@ -21,4 +21,4 @@ Tapory is early-stage software. Things to know before relying on it:
 - Rate limits and live events are held in process memory. Run a single server worker; with several workers or replicas the counters are not shared.
 - Unauthenticated requests are limited only by the login limits.
 - `entry.search` events are logged on every search, which can be chatty for agents; consider sampling if the audit table grows.
-- There are no automated frontend tests yet.
+- Frontend tests cover helper functions only.

@@ -33,7 +33,7 @@ On Windows use `.venv\Scripts\` instead of `.venv/bin/`.
 ruff check .                               # lint (config in ruff.toml)
 (cd server && python -m pytest)
 (cd client && python -m pytest)
-(cd web && npx tsc --noEmit && npm run build)
+(cd web && npx tsc --noEmit && npm test && npm run build)
 ```
 
 CI runs the same checks plus a Docker build.
