@@ -18,7 +18,8 @@ from core.ratelimit import limiter
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
+    monkeypatch.setattr(settings, "super_admin_emails", "ali@example.com,root@example.com")  # first test user is the admin
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     limiter.clear()

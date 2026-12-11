@@ -30,7 +30,7 @@ export function Avatar({ name, size = 24 }: { name: string; size?: number }) {
 
 export const VIS: Record<Visibility, { icon: LucideIcon; label: string; help: string }> = {
   private: { icon: Lock, label: "Private", help: "Only you" },
-  team: { icon: Globe, label: "Team", help: "Everyone on this KB" },
+  team: { icon: Globe, label: "Team", help: "Everyone on this server" },
   shared: { icon: Users, label: "Shared", help: "Only the people and groups you pick" },
 };
 

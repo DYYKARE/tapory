@@ -32,7 +32,8 @@ OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
+    monkeypatch.setattr(settings, "super_admin_emails", "ali@example.com,root@example.com")  # first test user is the admin
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     limiter.clear()
@@ -57,9 +58,10 @@ def audit_actions(db=None):
 # ------------------------------------------------------------------ roles
 
 
-def test_default_role_and_legacy_bootstrap(client):
+def test_default_role_without_configured_super_admins(client, monkeypatch):
+    monkeypatch.setattr(settings, "super_admin_emails", "")
     ali, veli = signup(client, "ali"), signup(client, "veli")
-    assert (ali["role"], veli["role"]) == ("super_admin", "developer")  # no super admins configured
+    assert (ali["role"], veli["role"]) == ("developer", "developer")  # nobody is promoted automatically
     me = client.get("/auth/me", headers=veli["h"]).json()
     assert me["role"] == "developer" and me["is_admin"] is False
 
@@ -125,7 +127,7 @@ def test_role_changes_are_audited_and_agent_tokens_are_refused(client):
 
 
 def test_config_is_the_source_of_truth_for_super_admins(client, monkeypatch):
-    signup(client, "root")  # legacy bootstrap: super_admin
+    signup(client, "root")  # super admin via config
     dev = signup(client, "dev")
     monkeypatch.setattr(settings, "super_admin_emails", "dev@example.com")
     with SessionLocal() as db:
@@ -135,7 +137,7 @@ def test_config_is_the_source_of_truth_for_super_admins(client, monkeypatch):
     assert dev["id"]
 
 
-def test_old_schema_is_migrated_without_losing_admins(tmp_path):
+def test_old_schema_is_migrated_without_losing_users(tmp_path):
     eng = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
     with eng.begin() as c:
         c.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY, email VARCHAR(255), name VARCHAR(120), "
@@ -144,7 +146,7 @@ def test_old_schema_is_migrated_without_losing_admins(tmp_path):
     ensure_schema(eng)
     ensure_schema(eng)  # idempotent
     with eng.connect() as c:
-        assert dict(c.execute(text("SELECT email, role FROM users")).all()) == {"a@x.com": "super_admin", "b@x.com": "developer"}
+        assert dict(c.execute(text("SELECT email, role FROM users")).all()) == {"a@x.com": "developer", "b@x.com": "developer"}
         assert "is_admin" not in [r[1] for r in c.execute(text("PRAGMA table_info(users)"))]
 
 

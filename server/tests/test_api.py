@@ -11,12 +11,14 @@ os.environ["TAP_RATE_LIMIT_ENABLED"] = "false"
 import pytest
 from fastapi.testclient import TestClient
 
+from core.config import settings
 from core.db import Base, engine
 from main import app
 
 
 @pytest.fixture()
-def client():
+def client(monkeypatch):
+    monkeypatch.setattr(settings, "super_admin_emails", "ali@example.com,root@example.com")  # first test user is the admin
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     with TestClient(app) as c:
@@ -44,7 +46,7 @@ def test_auth_required(client):
     assert client.get("/entries").status_code == 401
 
 
-def test_first_user_is_admin_and_login_fails_with_bad_password(client):
+def test_configured_super_admin_is_admin_and_login_fails_with_bad_password(client):
     ali = signup(client, "ali")
     assert ali["admin"] is True
     assert signup(client, "veli")["admin"] is False

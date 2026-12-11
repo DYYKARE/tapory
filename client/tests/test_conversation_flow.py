@@ -62,6 +62,12 @@ def world(tmp_path, monkeypatch):
         )
         fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
         monkeypatch.setenv("TAP_CLAUDE_BIN", str(fake))
+        if sys.platform == "win32":  # no shebang support: run the fake through the interpreter
+            real_run = daemon.subprocess.run
+            monkeypatch.setattr(
+                daemon.subprocess, "run",
+                lambda cmd, *a, **kw: real_run([sys.executable, cmd[0], *cmd[1:]] if cmd[0] == str(fake) else cmd, *a, **kw),
+            )
         yield {"c": c, "p": people, "root": tmp_path / "projects", "calls": calls, "work": work}
 
 
