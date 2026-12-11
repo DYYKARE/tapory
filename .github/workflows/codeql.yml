@@ -20,6 +20,8 @@ jobs:
         language: [python, javascript-typescript]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
