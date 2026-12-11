@@ -2,7 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -55,6 +55,13 @@ def _web_dir() -> Path | None:
 if (web := _web_dir()) is not None:
     # The panel uses hash routing, so only "/" and its assets need serving.
     app.mount("/assets", StaticFiles(directory=web / "assets"), name="assets")
+
+    @app.get("/{name}.svg", include_in_schema=False)
+    def root_svg(name: str):  # logo / favicon copied from web/public by the build
+        f = web / f"{name}.svg"
+        if "/" in name or not f.is_file():
+            raise HTTPException(404)
+        return FileResponse(f, media_type="image/svg+xml")
 
     @app.get("/", include_in_schema=False)
     def panel():
