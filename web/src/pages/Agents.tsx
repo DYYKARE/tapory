@@ -35,7 +35,7 @@ export function AgentsPage() {
     <>
       <PageHead title="Agents" sub="Each agent, for example Claude Code on one machine, gets its own token. It acts as you, but can only read and publish entries." />
       <form className="inline-form" onSubmit={create}>
-        <input className="input" placeholder="Name, e.g. work-laptop" value={name} onChange={(e) => setName(e.target.value)} required />
+        <input className="input" aria-label="Agent name" placeholder="Name, e.g. work-laptop" value={name} onChange={(e) => setName(e.target.value)} required />
         <button className="btn primary"><Plus size={14} /> Create token</button>
       </form>
 

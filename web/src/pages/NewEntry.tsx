@@ -22,6 +22,7 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) 
         </span>
       ))}
       <input
+        aria-label="Add a tag"
         placeholder={tags.length ? "" : "Add a tag and press Enter"}
         value={draft}
         onChange={(e) => (e.target.value.endsWith(",") ? (setDraft(e.target.value), setTimeout(add)) : setDraft(e.target.value))}
@@ -79,7 +80,7 @@ export function NewEntryPage() {
               <Segmented value={tab} onChange={setTab} options={[{ value: "write", label: "Write" }, { value: "preview", label: "Preview" }]} />
             </div>
             {tab === "write" ? (
-              <textarea className="input" rows={12} value={f.summary} onChange={set("summary")} required placeholder="What was done and why. Markdown is supported." />
+              <textarea className="input" aria-label="Summary" rows={12} value={f.summary} onChange={set("summary")} required placeholder="What was done and why. Markdown is supported." />
             ) : (
               <div className="preview">{f.summary.trim() ? <Md>{f.summary}</Md> : <p className="muted">Nothing to preview yet.</p>}</div>
             )}

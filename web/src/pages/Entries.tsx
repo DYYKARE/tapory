@@ -72,16 +72,16 @@ export function EntriesPage({ me }: { me: User }) {
       <div className="toolbar">
         <label className="search-field">
           <Search size={16} />
-          <input id="tap-search" placeholder="Search titles, summaries, decisions…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input id="tap-search" aria-label="Search entries" placeholder="Search titles, summaries, decisions…" value={q} onChange={(e) => setQ(e.target.value)} />
           <Kbd>/</Kbd>
         </label>
         <label className="filter">
           <GitBranch size={14} />
-          <input placeholder="repo" value={repo} onChange={(e) => setRepo(e.target.value)} />
+          <input aria-label="Filter by repo" placeholder="repo" value={repo} onChange={(e) => setRepo(e.target.value)} />
         </label>
         <label className="filter">
           <Tag size={14} />
-          <input placeholder="tag" value={tag} onChange={(e) => setTag(e.target.value)} />
+          <input aria-label="Filter by tag" placeholder="tag" value={tag} onChange={(e) => setTag(e.target.value)} />
         </label>
         <button className={`btn toggle ${mine ? "on" : ""}`} onClick={() => setMine(!mine)}>
           <UserIcon size={14} /> Mine

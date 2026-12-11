@@ -47,7 +47,7 @@ export function SharingPicker(props: {
         <div className="picklist">
           <label className="search-inline">
             <Search size={14} />
-            <input placeholder="Find people or groups" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input aria-label="Find people or groups" placeholder="Find people or groups" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
           <div className="pick-scroll">
             {grps.map((g) => (
