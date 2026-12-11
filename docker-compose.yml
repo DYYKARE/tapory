@@ -1,12 +1,12 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: tap
       POSTGRES_PASSWORD: tap
       POSTGRES_DB: tap
     volumes:
-      - dbdata:/var/lib/postgresql/data
+      - dbdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U tap"]
       interval: 3s
