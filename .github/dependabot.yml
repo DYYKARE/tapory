@@ -11,6 +11,9 @@ updates:
     schedule: { interval: weekly }
     groups:
       # Vite and its React plugin must move together (plugin majors track Vite majors).
+      # React and its type packages must be upgraded together (mixed majors fail to install).
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
       vite-toolchain:
         patterns: ["vite", "esbuild", "@vitejs/*"]
       web-minor-and-patch:
