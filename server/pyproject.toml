@@ -17,7 +17,10 @@ dependencies = [
 dev = ["pytest", "httpx"]
 
 [tool.setuptools.packages.find]
-include = ["app*"]
+include = ["api*", "auth*", "core*", "services*"]
+
+[tool.setuptools]
+py-modules = ["main", "models", "schemas"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

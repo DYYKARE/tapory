@@ -1,0 +1,61 @@
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from core.config import settings
+from services.audit import purge_old
+from core.db import Base, SessionLocal, engine
+from core.migrate import ensure_schema
+from auth.roles import sync_super_admins
+from api.routers import admin, agents, audit, auth, conversations, entries, grants, live, users
+
+log = logging.getLogger("tap")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    Base.metadata.create_all(engine)  # TODO: replace with Alembic migrations
+    ensure_schema(engine)
+    with SessionLocal() as db:
+        purge_old(db)
+        sync_super_admins(db)
+    if settings.oidc_enabled and not settings.super_admins:
+        log.warning("OIDC is on but TAP_SUPER_ADMIN_EMAILS is empty: nobody will be an admin.")
+    if settings.oidc_enabled and not settings.allowed_domains:
+        log.warning("OIDC is on but TAP_OIDC_ALLOWED_DOMAINS is empty: every sign-in will be refused.")
+    yield
+
+
+app = FastAPI(title="tapshoulder", version="0.1.0", lifespan=lifespan)
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(entries.router)
+app.include_router(agents.router)
+app.include_router(audit.router)
+app.include_router(admin.router)
+app.include_router(grants.router)
+app.include_router(conversations.router)
+app.include_router(live.router)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+def _web_dir() -> Path | None:
+    d = Path(settings.web_dir) if settings.web_dir else Path(__file__).parents[1] / "web" / "dist"
+    return d if (d / "index.html").exists() else None
+
+
+if (web := _web_dir()) is not None:
+    # The panel uses hash routing, so only "/" and its assets need serving.
+    app.mount("/assets", StaticFiles(directory=web / "assets"), name="assets")
+
+    @app.get("/", include_in_schema=False)
+    def panel():
+        return FileResponse(web / "index.html")
