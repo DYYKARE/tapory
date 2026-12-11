@@ -2,9 +2,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="tap_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="TAP_", env_file=".env", extra="ignore")
 
-    database_url: str = "sqlite:///./kb.db"
+    database_url: str = "sqlite:///./tap.db"
     jwt_secret: str = "dev-secret-change-me-dev-secret-change-me"
     jwt_ttl_minutes: int = 60 * 12
     allow_registration: bool = True
@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     # Audit log
     audit_retention_days: int = 180
     trust_proxy: bool = False            # read client IP from X-Forwarded-For (only behind your own proxy!)
-    # Sign-in. With OIDC configured you will usually also set KB_PASSWORD_AUTH=false.
+    # Sign-in. With OIDC configured you will usually also set TAP_PASSWORD_AUTH=false.
     password_auth: bool = True
     public_url: str = "http://localhost:8000"  # used to build the OIDC redirect URI
     oidc_issuer: str = "https://accounts.google.com"

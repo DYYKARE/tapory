@@ -4,14 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from ...services.audit import record
-from ...services.broker import daemons
-from ...services.chat import grant_active
-from ...core.config import settings
-from ...core.db import get_db
-from ..deps import current_user, human_user
-from ...models import Grant, User, utcnow
-from ...schemas import GrantIn, GrantOut, ReceivedGrant, UserBrief
+from services.audit import record
+from services.broker import daemons
+from services.chat import grant_active
+from core.config import settings
+from core.db import get_db
+from api.deps import current_user, human_user
+from models import Grant, User, utcnow
+from schemas import GrantIn, GrantOut, ReceivedGrant, UserBrief
 
 router = APIRouter(prefix="/grants", tags=["grants"])
 
@@ -23,7 +23,7 @@ def create_grant(
     """Let teammates' agents ask questions answered from one of YOUR local sessions."""
     if body.grantee_id is not None:
         if body.grantee_id == user.id or not db.get(User, body.grantee_id):
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown grantee")
+            raise HTTPException(getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422), "Unknown grantee")
     hours = min(body.hours, settings.grant_max_hours)
     g = Grant(
         owner_id=user.id, grantee_id=body.grantee_id, repo=body.repo or None, session_id=body.session_id,

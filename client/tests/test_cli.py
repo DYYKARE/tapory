@@ -15,8 +15,8 @@ sys.path.insert(0, str(Path(__file__).parents[2] / "server"))
 import pytest
 from fastapi.testclient import TestClient
 
-from ...server.core.db import Base, engine
-from ...server.main import app
+from core.db import Base, engine
+from main import app
 from tap_mcp import cli
 from tap_mcp.api import TapError
 

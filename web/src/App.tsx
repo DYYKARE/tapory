@@ -40,8 +40,8 @@ export default function App() {
       .then(setMe)
       .catch(() => setToken(null))
       .finally(() => setLoading(false));
-    window.addEventListener("kb-logout", logout);
-    return () => window.removeEventListener("kb-logout", logout);
+    window.addEventListener("tap-logout", logout);
+    return () => window.removeEventListener("tap-logout", logout);
   }, [logout]);
 
   let body;

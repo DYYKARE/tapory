@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ...core.db import get_db
-from ..deps import admin_user, human_user
-from ...models import AuditLog, User
-from ...schemas import AuditOut, UserBrief
+from core.db import get_db
+from api.deps import admin_user, human_user
+from models import AuditLog, User
+from schemas import AuditOut, UserBrief
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 

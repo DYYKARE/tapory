@@ -1,6 +1,6 @@
 """Local daemon: answers teammates' questions from ONE shared Claude Code session.
 
-It runs on the owner's machine and only ever calls out to the KB server. For each pending
+It runs on the owner's machine and only ever calls out to the tap server. For each pending
 question it forks the granted session in a separate, tool-less `claude -p` process, so the
 live session is never touched and the responder can read nothing but that conversation's
 context. The reply goes back as a DRAFT; a human approves it in the panel before anyone
@@ -162,7 +162,7 @@ def run_once(tap: Tap, attempts: dict[int, int], root: Path = PROJECTS, log=_say
 def serve(tap: Tap, interval: float = 4.0, root: Path = PROJECTS, log=_say) -> None:
     attempts: dict[int, int] = {}
     last_beat = 0.0
-    log("kb daemon running. Questions are answered from sessions you shared; you approve each answer in the panel.")
+    log("tap daemon running. Questions are answered from sessions you shared; you approve each answer in the panel.")
     while True:
         try:
             if time.monotonic() - last_beat > 30:

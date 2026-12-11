@@ -6,13 +6,13 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ...services.broker import broker, daemons
-from ...services.chat import grant_valid, unanswered_questions
-from ...core.config import settings
-from ...core.db import get_db
-from ..deps import current_user, human_user
-from ...models import Conversation, Grant, User
-from ...schemas import HeartbeatIn, PendingQuestion, UserBrief
+from services.broker import broker, daemons
+from services.chat import grant_valid, unanswered_questions
+from core.config import settings
+from core.db import get_db
+from api.deps import current_user, human_user
+from models import Conversation, Grant, User
+from schemas import HeartbeatIn, PendingQuestion, UserBrief
 
 router = APIRouter(tags=["live"])
 

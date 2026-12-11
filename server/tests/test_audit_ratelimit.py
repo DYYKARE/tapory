@@ -5,8 +5,8 @@ import tempfile as _tempfile
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
 # and the long-poll / SSE endpoints read from a thread pool while other requests write. Concurrent
 # use of a single sqlite3 connection segfaults. A file gives every thread its own connection.
-os.environ.setdefault("KB_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="kbtest-") + "/test.db")
-os.environ["KB_RATE_LIMIT_ENABLED"] = "false"  # individual tests switch it on
+os.environ.setdefault("TAP_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="taptest-") + "/test.db")
+os.environ["TAP_RATE_LIMIT_ENABLED"] = "false"  # individual tests switch it on
 
 import pytest
 from fastapi.testclient import TestClient

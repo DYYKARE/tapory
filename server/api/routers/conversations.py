@@ -7,24 +7,24 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from ...services.audit import record
-from ...services.broker import broker, work
-from ...services.chat import (
+from services.audit import record
+from services.broker import broker, work
+from services.chat import (
     add_message, conversation_out, find_grant, get_conversation, grant_active, message_out, notify,
     unanswered_questions, visible_messages,
 )
-from ...core.config import settings
-from ...core.db import SessionLocal, get_db
-from ..deps import current_user, human_user
-from ...models import Conversation, Grant, Message, User, utcnow
-from ...core.ratelimit import enforce
-from ...schemas import (
+from core.config import settings
+from core.db import SessionLocal, get_db
+from api.deps import current_user, human_user
+from models import Conversation, Grant, Message, User, utcnow
+from core.ratelimit import enforce
+from schemas import (
     ApproveIn, ConversationDetail, ConversationIn, ConversationOut, DraftIn, QuestionIn, RejectIn, WorkingOut,
 )
-from ...services.secret_scan import find_secrets
+from services.secret_scan import find_secrets
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
-UNPROCESSABLE = status.HTTP_422_UNPROCESSABLE_CONTENT
+UNPROCESSABLE = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
 
 
 def _check_text(db: Session, request: Request, user: User, text: str, what: str) -> None:

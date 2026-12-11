@@ -9,8 +9,8 @@ import tempfile as _tempfile
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
 # and the long-poll / SSE endpoints read from a thread pool while other requests write. Concurrent
 # use of a single sqlite3 connection segfaults. A file gives every thread its own connection.
-os.environ.setdefault("KB_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="kbtest-") + "/test.db")
-os.environ["KB_RATE_LIMIT_ENABLED"] = "false"
+os.environ.setdefault("TAP_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="taptest-") + "/test.db")
+os.environ["TAP_RATE_LIMIT_ENABLED"] = "false"
 
 import jwt
 import pytest
@@ -201,7 +201,7 @@ def test_google_sign_in_creates_a_developer(client, sso):
     assert ("auth.oidc_login", {"created": True}) in audit_actions()
 
     # PKCE: the challenge sent to the provider matches the verifier kept in the signed cookie
-    verifier = jwt.decode(start.cookies["kb_oidc"], options={"verify_signature": False})["verifier"]
+    verifier = jwt.decode(start.cookies["tap_oidc"], options={"verify_signature": False})["verifier"]
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     assert parse_qs(urlparse(start.headers["location"]).query)["code_challenge"] == [challenge]
 

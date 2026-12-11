@@ -20,10 +20,10 @@ sys.path.insert(0, str(Path(__file__).parents[2] / "server"))
 import pytest
 from fastapi.testclient import TestClient
 
-from ...server.services.broker import daemons
-from ...server.services.broker import work as work_registry
-from ...server.core.db import Base, engine
-from ...server.main import app
+from services.broker import daemons
+from services.broker import work as work_registry
+from core.db import Base, engine
+from main import app
 from tap_mcp import daemon, server
 from tap_mcp.api import Tap
 

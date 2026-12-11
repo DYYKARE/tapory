@@ -1,4 +1,4 @@
-"""MCP server exposing the team KB to a coding agent (stdio)."""
+"""MCP server exposing the team knowledge base to a coding agent (stdio)."""
 
 import time
 
@@ -70,7 +70,7 @@ def get_entry(entry_id: int) -> str:
 
 @mcp.tool()
 def list_people() -> str:
-    """List users and groups on this KB (ids are needed to share an entry)."""
+    """List users and groups on this server (ids are needed to share an entry)."""
     try:
         users, groups = tap().users(), tap().groups()
     except TapError as e:
@@ -94,7 +94,7 @@ def publish_summary(
     """Publish a work summary to the knowledge base.
 
     Show the user the draft and get their approval first. visibility is
-    'private' (only the author; the default), 'team' (everyone on this KB) or
+    'private' (only the author; the default), 'team' (everyone on this server) or
     'shared' (only share_user_ids / share_group_ids, see list_people). Entries
     containing credentials are rejected by the server.
     """
@@ -131,7 +131,7 @@ def _resolve_person(name: str) -> dict:
 
 def _render_tap_hits(who: str, hits: list[dict]) -> str:
     n = len(hits)
-    lines = [f"The KB already has {n} entr{'y' if n == 1 else 'ies'} that may answer this, so I did not ask {who}'s agent:\n"]
+    lines = [f"The knowledge base already has {n} entr{'y' if n == 1 else 'ies'} that may answer this, so I did not ask {who}'s agent:\n"]
     for h in hits:
         e = h["entry"]
         snippet = e["summary"] if len(e["summary"]) <= 200 else e["summary"][:197] + "..."

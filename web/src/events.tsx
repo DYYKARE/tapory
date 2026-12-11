@@ -17,7 +17,7 @@ export function describe(e: AuditEvent): Info {
   switch (e.action) {
     case "entry.publish": return { icon: FilePlus2, cat: "entries", text: `published ${link(e.target_id)} (${d.visibility})` };
     case "entry.read": return { icon: Eye, cat: "entries", text: `read ${link(e.target_id)}` };
-    case "entry.search": return { icon: Search, cat: "entries", text: `searched the KB · ${d.results} result${d.results === 1 ? "" : "s"}` };
+    case "entry.search": return { icon: Search, cat: "entries", text: `searched tapshoulder · ${d.results} result${d.results === 1 ? "" : "s"}` };
     case "entry.visibility":
       return {
         icon: Users, cat: "entries",

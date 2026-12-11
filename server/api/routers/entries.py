@@ -2,16 +2,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
-from ...services.audit import record
-from ...core.config import settings
-from ...core.db import get_db
-from ..deps import current_user, human_user
-from ...models import AuditLog, Entry, EntryShare, Group, GroupMember, User
-from ...core.ratelimit import enforce
-from .audit import to_out
-from ...services.lookup import keywords, rank
-from ...schemas import AuditOut, EntryIn, EntryOut, LookupHit, SharesIn, SharesOut, VisibilityIn
-from ...services.secret_scan import find_secrets
+from services.audit import record
+from core.config import settings
+from core.db import get_db
+from api.deps import current_user, human_user
+from models import AuditLog, Entry, EntryShare, Group, GroupMember, User
+from core.ratelimit import enforce
+from api.routers.audit import to_out
+from services.lookup import keywords, rank
+from schemas import AuditOut, EntryIn, EntryOut, LookupHit, SharesIn, SharesOut, VisibilityIn
+from services.secret_scan import find_secrets
 
 router = APIRouter(prefix="/entries", tags=["entries"])
 
@@ -39,10 +39,10 @@ def get_visible_entry(db: Session, user: User, entry_id: int) -> Entry:
 def apply_shares(db: Session, entry: Entry, shares: SharesIn) -> None:
     for uid in shares.user_ids:
         if not db.get(User, uid):
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown user {uid}")
+            raise HTTPException(getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422), f"Unknown user {uid}")
     for gid in shares.group_ids:
         if not db.get(Group, gid):
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown group {gid}")
+            raise HTTPException(getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422), f"Unknown group {gid}")
     entry.shares.clear()
     entry.shares.extend(
         [EntryShare(user_id=uid) for uid in set(shares.user_ids)]
@@ -59,7 +59,7 @@ def publish(
     if findings:
         record(db, request, user, "entry.secret_blocked", detail={"kinds": findings})
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422),
             f"Possible secrets detected ({', '.join(findings)}). Remove them and retry.",
         )
     entry = Entry(

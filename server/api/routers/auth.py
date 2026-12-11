@@ -8,22 +8,22 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ...auth import oidc
-from ...services.audit import client_ip, record
-from ...core.config import settings
-from ...core.db import get_db
-from ..deps import current_user
-from ...models import User
-from ...core.ratelimit import enforce, limiter, too_many
-from ...auth.roles import SUPER_ADMIN, initial_role
-from ...schemas import LoginIn, OIDCExchangeIn, RegisterIn, TokenOut, UserOut
-from ...core.security import create_access_token, hash_password, verify_password
+from auth import oidc
+from services.audit import client_ip, record
+from core.config import settings
+from core.db import get_db
+from api.deps import current_user
+from models import User
+from core.ratelimit import enforce, limiter, too_many
+from auth.roles import SUPER_ADMIN, initial_role
+from schemas import LoginIn, OIDCExchangeIn, RegisterIn, TokenOut, UserOut
+from core.security import create_access_token, hash_password, verify_password
 
-log = logging.getLogger("kb.auth")
+log = logging.getLogger("tap.auth")
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 LOCKOUT_WINDOW = 15 * 60
-FLOW_COOKIE = "kb_oidc"
+FLOW_COOKIE = "tap_oidc"
 FLOW_TTL = 600
 
 
@@ -57,7 +57,7 @@ def register(request: Request, body: RegisterIn, db: Session = Depends(get_db)):
         email=email,
         name=body.name,
         password_hash=hash_password(body.password),
-        role=initial_role(email, first_password_user=user_count == 0),
+        role=initial_role(email),
     )
     db.add(user)
     db.commit()

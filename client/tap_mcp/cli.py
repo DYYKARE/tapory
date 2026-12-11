@@ -23,7 +23,7 @@ def authenticate(http: httpx.Client, email: str, password: str, agent_name: str,
             raise TapError(f"Registration failed: {r.json().get('detail', r.text)}")
     r = http.post("/auth/login", json={"email": email, "password": password})
     if r.status_code != 200:
-        hint = " (no account yet? use `kb register`)" if r.status_code == 401 else ""
+        hint = " (no account yet? use `tap register`)" if r.status_code == 401 else ""
         raise TapError(f"Login failed: {r.json().get('detail', r.text)}{hint}")
     auth = {"Authorization": f"Bearer {r.json()['access_token']}"}
     r = http.post("/agents", json={"name": agent_name, "repos": []}, headers=auth)
@@ -53,7 +53,7 @@ def _account(args, register: bool) -> int:
         print(f"Cannot reach {url}: {e}", file=sys.stderr)
         return 1
     save_config(url, token)
-    print(f"Done. Registered agent '{args.agent_name}'; token saved to ~/.config/kb/config.json")
+    print(f"Done. Registered agent '{args.agent_name}'; token saved to ~/.config/tap/config.json")
     return 0
 
 
@@ -77,7 +77,7 @@ def cmd_login(args) -> int:
             print(f"Cannot reach {url}: {e}", file=sys.stderr)
             return 1
         save_config(url, args.token)
-        print(f"Done. Signed in as {me['name']}; token saved to ~/.config/kb/config.json")
+        print(f"Done. Signed in as {me['name']}; token saved to ~/.config/tap/config.json")
         return 0
     return _account(args, register=False)
 

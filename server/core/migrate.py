@@ -4,7 +4,6 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
 
-
 def ensure_schema(engine: Engine) -> None:
     insp = inspect(engine)
     if "users" not in insp.get_table_names():
