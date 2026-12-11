@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import tempfile as _tempfile
@@ -16,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from core.db import Base, engine
 from main import app
-from tap_mcp import cli
+from tap_mcp import api, cli
 from tap_mcp.api import TapError
 
 
@@ -103,3 +104,36 @@ def test_token_login_accepts_a_real_token_and_rejects_a_bad_one():
         assert cli.check_token(http, token)["name"] == "Ali"
         with pytest.raises(TapError, match="not accepted"):
             cli.check_token(http, "tpr_wrong")
+
+
+@pytest.fixture()
+def config(tmp_path, monkeypatch):
+    path = tmp_path / "tap" / "config.json"
+    monkeypatch.setattr(api, "CONFIG_PATH", path)
+    monkeypatch.delenv("TAP_TOKEN", raising=False)
+    return path
+
+
+def test_logout_removes_the_token_and_keeps_the_url(config, capsys):
+    api.save_config("https://tap.example.com", "tpr_secret")
+    assert cli.cmd_logout(args()) == 0
+    assert json.loads(config.read_text()) == {"url": "https://tap.example.com"}
+    assert "Signed out" in capsys.readouterr().out
+    assert api.load_config()["token"] == ""
+
+
+def test_logout_when_not_signed_in_is_not_an_error(config, capsys):
+    assert cli.cmd_logout(args()) == 0
+    assert "Not signed in" in capsys.readouterr().out
+    assert not config.exists()
+    api.save_config("https://tap.example.com", "tpr_secret")
+    cli.cmd_logout(args())
+    assert cli.cmd_logout(args()) == 0
+    assert "Not signed in" in capsys.readouterr().out.splitlines()[-1]
+
+
+def test_logout_warns_that_tap_token_still_wins(config, capsys, monkeypatch):
+    api.save_config("https://tap.example.com", "tpr_secret")
+    monkeypatch.setenv("TAP_TOKEN", "tpr_from_env")
+    assert cli.cmd_logout(args()) == 0
+    assert "TAP_TOKEN is still set" in capsys.readouterr().out
