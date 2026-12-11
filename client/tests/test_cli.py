@@ -1,3 +1,4 @@
+import importlib.metadata
 import os
 import sys
 import tempfile as _tempfile
@@ -103,3 +104,11 @@ def test_token_login_accepts_a_real_token_and_rejects_a_bad_one():
         assert cli.check_token(http, token)["name"] == "Ali"
         with pytest.raises(TapError, match="not accepted"):
             cli.check_token(http, "tpr_wrong")
+
+
+def test_version_prints_the_installed_version(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["tap", "--version"])
+    with pytest.raises(SystemExit) as exit_:
+        cli.main()
+    assert exit_.value.code == 0
+    assert capsys.readouterr().out == f"tap {importlib.metadata.version('tap-mcp')}\n"

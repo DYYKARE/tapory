@@ -2,6 +2,7 @@
 
 import argparse
 import getpass
+import importlib.metadata
 import shutil
 import subprocess
 import sys
@@ -175,6 +176,7 @@ def cmd_daemon(args) -> int:
 
 def main() -> None:
     p = argparse.ArgumentParser(prog="tap")
+    p.add_argument("--version", action="version", version=f"%(prog)s {importlib.metadata.version('tap-mcp')}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     for name, fn, help_ in (
