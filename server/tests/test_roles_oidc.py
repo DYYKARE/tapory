@@ -22,7 +22,6 @@ from auth import oidc
 from core.config import settings
 from core.db import Base, SessionLocal, engine
 from main import app
-from core.migrate import ensure_schema
 from models import AuditLog, User
 from core.ratelimit import limiter
 from auth.roles import sync_super_admins
@@ -135,19 +134,6 @@ def test_config_is_the_source_of_truth_for_super_admins(client, monkeypatch):
         roles = {u.email: u.role for u in db.query(User)}
     assert roles == {"root@example.com": "admin", "dev@example.com": "super_admin"}
     assert dev["id"]
-
-
-def test_old_schema_is_migrated_without_losing_users(tmp_path):
-    eng = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
-    with eng.begin() as c:
-        c.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY, email VARCHAR(255), name VARCHAR(120), "
-                       "password_hash VARCHAR(255), is_admin BOOLEAN NOT NULL, created_at DATETIME)"))
-        c.execute(text("INSERT INTO users (email, name, is_admin) VALUES ('a@x.com','A',1), ('b@x.com','B',0)"))
-    ensure_schema(eng)
-    ensure_schema(eng)  # idempotent
-    with eng.connect() as c:
-        assert dict(c.execute(text("SELECT email, role FROM users")).all()) == {"a@x.com": "developer", "b@x.com": "developer"}
-        assert "is_admin" not in [r[1] for r in c.execute(text("PRAGMA table_info(users)"))]
 
 
 # ------------------------------------------------------------------- OIDC

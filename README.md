@@ -12,6 +12,7 @@ server/main.py       FastAPI app
 server/api/          routers + dependencies
 server/auth/         OIDC and roles
 server/core/         config, db, migrations, rate limiting, security
+server/migrations/   Alembic environment and versions
 server/services/     audit, broker, chat, lookup, secret scan
 web/                 React panel
 ```
@@ -42,6 +43,21 @@ TAP_JWT_SECRET=$(openssl rand -hex 32) docker compose up --build
 
 Nobody is promoted automatically: set `TAP_SUPER_ADMIN_EMAILS` to make yourself a super admin. Copy
 `.env.example` to `.env` for all settings.
+
+## Database migrations
+
+The schema is managed by Alembic (`server/migrations/`). The server applies pending
+migrations at startup (`core/migrations.py`); a database created before Alembic is stamped
+as the baseline instead of being recreated. After changing `server/models.py`:
+
+```bash
+cd server
+.venv/bin/alembic revision --autogenerate -m "describe the change"   # review the generated file
+.venv/bin/alembic upgrade head                                       # or just start the server
+```
+
+`tests/test_migrations.py` fails if the models and the migrations drift apart. SQLite
+migrations use batch mode (`render_as_batch`), so `ALTER` works there too.
 
 ## Sign-in and roles
 
@@ -164,7 +180,7 @@ shared; move them to Redis first.
 
 - No automatic session-end publishing: a hook cannot ask the model to summarize, so publishing is the explicit `/tap-publish`.
 
-- Tables are created at startup and `server/core/migrate.py` applies the few column changes so far; real Alembic migrations are still to do.
+- Schema changes are Alembic migrations (see *Database migrations*). There is no automatic data migration from the pre-Alembic `is_admin` column.
 - SSO has been tested with a fake provider (real RSA-signed tokens, real verification code) but **not against live Google**: check the first sign-in yourself.
 - There is no way yet to deactivate a user; removing them from the identity provider stops new sign-ins but existing tokens live until they expire (12 h).
 - Search is `ILIKE`; pgvector/FTS comes later.

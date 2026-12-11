@@ -8,8 +8,8 @@ from fastapi.staticfiles import StaticFiles
 
 from core.config import settings
 from services.audit import purge_old
-from core.db import Base, SessionLocal, engine
-from core.migrate import ensure_schema
+from core.db import SessionLocal, engine
+from core.migrations import run_migrations
 from auth.roles import sync_super_admins
 from api.routers import admin, agents, audit, auth, conversations, entries, grants, live, users
 
@@ -18,8 +18,7 @@ log = logging.getLogger("tap")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(engine)  # TODO: replace with Alembic migrations
-    ensure_schema(engine)
+    run_migrations(engine)
     with SessionLocal() as db:
         purge_old(db)
         sync_super_admins(db)
