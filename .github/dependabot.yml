@@ -10,6 +10,9 @@ updates:
     directory: /web
     schedule: { interval: weekly }
     groups:
+      # Vite and its React plugin must move together (plugin majors track Vite majors).
+      vite-toolchain:
+        patterns: ["vite", "esbuild", "@vitejs/*"]
       web-minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: docker
