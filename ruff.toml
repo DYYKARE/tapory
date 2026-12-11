@@ -1,0 +1,13 @@
+line-length = 120
+target-version = "py311"
+extend-exclude = ["server/migrations/versions"]
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]  # long lines are fine; FastAPI's Depends() in defaults is the idiom
+
+[lint.isort]
+known-first-party = ["api", "auth", "core", "services", "models", "schemas", "main", "tap_mcp"]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["E702", "E731", "E741"]

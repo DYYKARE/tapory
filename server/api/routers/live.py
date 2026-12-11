@@ -6,13 +6,13 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from services.broker import broker, daemons
-from services.chat import grant_valid, unanswered_questions
+from api.deps import current_user, human_user
 from core.config import settings
 from core.db import get_db
-from api.deps import current_user, human_user
 from models import Conversation, Grant, User
 from schemas import HeartbeatIn, PendingQuestion, UserBrief
+from services.broker import broker, daemons
+from services.chat import grant_valid, unanswered_questions
 
 router = APIRouter(tags=["live"])
 
@@ -31,7 +31,7 @@ async def events(request: Request, user: User = Depends(current_user)):
             while not await request.is_disconnected():
                 try:
                     ev = await asyncio.wait_for(q.get(), 15)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     yield ": ping\n\n"
                     continue
                 yield f"data: {json.dumps(ev)}\n\n"

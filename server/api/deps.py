@@ -5,9 +5,9 @@ from sqlalchemy.orm import Session
 
 from core.config import settings
 from core.db import get_db
-from models import Agent, User
 from core.ratelimit import enforce
 from core.security import decode_access_token, hash_token
+from models import Agent, User
 
 bearer = HTTPBearer(auto_error=False)
 AGENT_PREFIX = "tsha_"

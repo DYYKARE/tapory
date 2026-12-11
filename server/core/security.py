@@ -1,12 +1,11 @@
 import hashlib
 import hmac
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 
 from .config import settings
-
 
 
 def hash_password(password: str) -> str:
@@ -25,7 +24,7 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 def create_access_token(user_id: int) -> str:
-    exp = datetime.now(timezone.utc) + timedelta(minutes=settings.jwt_ttl_minutes)
+    exp = datetime.now(UTC) + timedelta(minutes=settings.jwt_ttl_minutes)
     return jwt.encode({"sub": str(user_id), "exp": exp}, settings.jwt_secret, algorithm="HS256")
 
 

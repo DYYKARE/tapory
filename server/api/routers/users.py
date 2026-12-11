@@ -2,11 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from services.audit import record
-from core.db import get_db
 from api.deps import admin_user, current_user
+from core.db import get_db
 from models import Group, GroupMember, User
 from schemas import GroupIn, GroupOut, UserBrief
+from services.audit import record
 
 router = APIRouter(tags=["directory"])
 

@@ -1,9 +1,8 @@
 import os
+import tempfile as _tempfile
 import threading
 import time
 from datetime import timedelta
-
-import tempfile as _tempfile
 
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
 # and the long-poll / SSE endpoints read from a thread pool while other requests write. Concurrent
@@ -14,12 +13,12 @@ os.environ["TAP_RATE_LIMIT_ENABLED"] = "false"
 import pytest
 from fastapi.testclient import TestClient
 
-from services.broker import broker, daemons, work
 from core.config import settings
 from core.db import Base, SessionLocal, engine
-from main import app
-from models import AuditLog, Grant, utcnow
 from core.ratelimit import limiter
+from main import app
+from models import Grant, utcnow
+from services.broker import broker, daemons, work
 
 
 @pytest.fixture()

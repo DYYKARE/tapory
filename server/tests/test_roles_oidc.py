@@ -1,10 +1,9 @@
 import base64
 import hashlib
 import os
+import tempfile as _tempfile
 import time
 from urllib.parse import parse_qs, urlparse
-
-import tempfile as _tempfile
 
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
 # and the long-poll / SSE endpoints read from a thread pool while other requests write. Concurrent
@@ -16,15 +15,14 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
 
 from auth import oidc
+from auth.roles import sync_super_admins
 from core.config import settings
 from core.db import Base, SessionLocal, engine
+from core.ratelimit import limiter
 from main import app
 from models import AuditLog, User
-from core.ratelimit import limiter
-from auth.roles import sync_super_admins
 
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)

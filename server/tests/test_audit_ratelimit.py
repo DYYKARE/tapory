@@ -1,5 +1,4 @@
 import os
-
 import tempfile as _tempfile
 
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
@@ -8,13 +7,15 @@ import tempfile as _tempfile
 os.environ.setdefault("TAP_DATABASE_URL", "sqlite:///" + _tempfile.mkdtemp(prefix="taptest-") + "/test.db")
 os.environ["TAP_RATE_LIMIT_ENABLED"] = "false"  # individual tests switch it on
 
+from datetime import UTC
+
 import pytest
 from fastapi.testclient import TestClient
 
 from core.config import settings
 from core.db import Base, engine
-from main import app
 from core.ratelimit import limiter
+from main import app
 
 
 @pytest.fixture()
@@ -181,14 +182,14 @@ def test_publish_has_its_own_hourly_limit(client, limits_on, monkeypatch):
 
 
 def test_old_audit_rows_are_purged(client, monkeypatch):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
-    from services.audit import purge_old
     from core.db import SessionLocal
     from models import AuditLog
+    from services.audit import purge_old
 
     with SessionLocal() as db:
-        old = datetime.now(timezone.utc) - timedelta(days=settings.audit_retention_days + 1)
+        old = datetime.now(UTC) - timedelta(days=settings.audit_retention_days + 1)
         db.add_all([AuditLog(action="old", ts=old), AuditLog(action="new")])
         db.commit()
         purge_old(db)

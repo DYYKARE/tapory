@@ -1,5 +1,4 @@
 import os
-
 import tempfile as _tempfile
 
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
@@ -40,6 +39,15 @@ def publish(client, who, **kw):
     r = client.post("/entries", json=body, headers=who["h"])
     assert r.status_code == 201, r.text
     return r.json()["id"]
+
+
+def test_placeholder_jwt_secret_is_refused_on_a_real_database(monkeypatch):
+    from core.config import settings
+
+    monkeypatch.setattr(settings, "jwt_secret", "change-me-openssl-rand-hex-32")
+    monkeypatch.setattr(settings, "database_url", "postgresql+psycopg://u:p@db/x")
+    with pytest.raises(RuntimeError, match="TAP_JWT_SECRET"), TestClient(app):
+        pass
 
 
 def test_auth_required(client):

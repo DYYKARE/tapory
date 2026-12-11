@@ -6,18 +6,22 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from api.routers import admin, agents, audit, auth, conversations, entries, grants, live, users
+from auth.roles import sync_super_admins
 from core.config import settings
-from services.audit import purge_old
 from core.db import SessionLocal, engine
 from core.migrations import run_migrations
-from auth.roles import sync_super_admins
-from api.routers import admin, agents, audit, auth, conversations, entries, grants, live, users
+from services.audit import purge_old
 
 log = logging.getLogger("tap")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if settings.jwt_secret.startswith(("dev-secret", "change-me")):
+        if not settings.database_url.startswith("sqlite"):
+            raise RuntimeError("TAP_JWT_SECRET is a placeholder. Set a real secret, e.g. `openssl rand -hex 32`.")
+        log.warning("TAP_JWT_SECRET is a placeholder: fine for local development, never for a real deployment.")
     run_migrations(engine)
     with SessionLocal() as db:
         purge_old(db)

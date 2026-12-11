@@ -4,11 +4,10 @@ import json
 import os
 import stat
 import sys
+import tempfile as _tempfile
 import threading
 import time
 from pathlib import Path
-
-import tempfile as _tempfile
 
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
 # and the long-poll / SSE endpoints read from a thread pool while other requests write. Concurrent
@@ -20,10 +19,10 @@ sys.path.insert(0, str(Path(__file__).parents[2] / "server"))
 import pytest
 from fastapi.testclient import TestClient
 
-from services.broker import daemons
-from services.broker import work as work_registry
 from core.db import Base, engine
 from main import app
+from services.broker import daemons
+from services.broker import work as work_registry
 from tap_mcp import daemon, server
 from tap_mcp.api import Tap
 
@@ -38,7 +37,7 @@ def world(tmp_path, monkeypatch):
     work_registry.clear()
     people = {}
     with TestClient(app) as c:
-        for name in ("root", "ece", "jamshid"):
+        for name in ("root", "ece", "mert"):
             email = f"{name}@example.com"
             c.post("/auth/register", json={"email": email, "name": name, "password": "password123"})
             jwt = c.post("/auth/login", json={"email": email, "password": "password123"}).json()["access_token"]
@@ -98,12 +97,12 @@ def test_scan_finds_sessions_and_rejects_bad_ids(world):
 
 def test_full_round_trip_with_human_approval(world, monkeypatch):
     c, p = world["c"], world["p"]
-    ece, jam = p["ece"], p["jamshid"]
+    ece, mert = p["ece"], p["mert"]
     g = c.post("/grants", json={"session_id": SID, "repo": "api", "hours": 2, "max_questions": 5}, headers=ece["h"])
     assert g.status_code == 201
 
     result = {}
-    as_agent(monkeypatch, jam)
+    as_agent(monkeypatch, mert)
 
     def ask():
         result["a"] = server.ask_teammate("ece", "Why does the sessions table exist?", repo="api", wait_seconds=25)
@@ -159,10 +158,10 @@ def test_full_round_trip_with_human_approval(world, monkeypatch):
 def test_asker_gets_a_clear_message_while_waiting_and_can_check_later(world, monkeypatch):
     c, p = world["c"], world["p"]
     c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
-    as_agent(monkeypatch, p["jamshid"])
+    as_agent(monkeypatch, p["mert"])
     out = server.ask_teammate("ece", "Why does the sessions table exist?", repo="api", wait_seconds=0)
     assert out.startswith("No answer yet") and "check_answer" in out
-    cid = c.get("/conversations", headers=p["jamshid"]["h"]).json()[0]["id"]
+    cid = c.get("/conversations", headers=p["mert"]["h"]).json()[0]["id"]
     assert server.check_answer(cid, wait_seconds=0).startswith("No answer yet")
 
     daemon.run_once(Tap(http=p["ece"]["agent"]), {}, world["root"], log=lambda *_: None)
@@ -174,7 +173,7 @@ def test_asker_gets_a_clear_message_while_waiting_and_can_check_later(world, mon
 
 def test_tool_errors_are_readable(world, monkeypatch):
     p = world["p"]
-    as_agent(monkeypatch, p["jamshid"])
+    as_agent(monkeypatch, p["mert"])
     assert "No teammate matches 'nobody'" in server.ask_teammate("nobody", "hi")
     assert "hasn't shared" in server.ask_teammate("ece", "hi", repo="api")
     assert server.who_can_i_ask().startswith("Nobody has shared")
@@ -187,7 +186,7 @@ def test_tool_errors_are_readable(world, monkeypatch):
 def test_daemon_failures_leave_no_draft_and_stop_after_three_tries(world, monkeypatch):
     c, p = world["c"], world["p"]
     c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
-    as_agent(monkeypatch, p["jamshid"])
+    as_agent(monkeypatch, p["mert"])
     server.ask_teammate("ece", "Why does the sessions table exist?", repo="api", wait_seconds=0)
 
     monkeypatch.setenv("FAKE_FAIL", "1")
@@ -219,27 +218,27 @@ def test_kb_is_checked_before_bothering_a_teammate(world, monkeypatch):
     c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
     c.post("/entries", headers=p["ece"]["h"], json={
         "title": "Sessions table design", "summary": "Stores refresh token families.", "visibility": "team", "repo": "api"})
-    as_agent(monkeypatch, p["jamshid"])
+    as_agent(monkeypatch, p["mert"])
 
     out = server.ask_teammate("ece", "Why does the sessions table exist?", repo="api", wait_seconds=0)
     assert "already has 1 entry" in out and "Sessions table design" in out and "matched: session, table" in out
     assert "skip_kb=true" in out and "get_entry" in out
-    assert c.get("/conversations", headers=p["jamshid"]["h"]).json() == []   # nobody was asked
+    assert c.get("/conversations", headers=p["mert"]["h"]).json() == []   # nobody was asked
     assert c.get("/daemon/pending", headers=p["ece"]["h"]).json() == []
 
     # the agent decides the entry is not enough: asking anyway works
     out = server.ask_teammate("ece", "Why does the sessions table exist?", repo="api", wait_seconds=0, skip_kb=True)
     assert out.startswith("No answer yet")
-    assert len(c.get("/conversations", headers=p["jamshid"]["h"]).json()) == 1
+    assert len(c.get("/conversations", headers=p["mert"]["h"]).json()) == 1
 
 
 def test_follow_ups_and_unmatched_questions_skip_the_kb(world, monkeypatch):
     c, p = world["c"], world["p"]
     c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
     c.post("/entries", headers=p["ece"]["h"], json={"title": "Sessions table design", "summary": "x", "visibility": "team"})
-    as_agent(monkeypatch, p["jamshid"])
+    as_agent(monkeypatch, p["mert"])
     assert server.ask_teammate("ece", "How are invoices rounded?", repo="api", wait_seconds=0).startswith("No answer yet")  # no hit
-    cid = c.get("/conversations", headers=p["jamshid"]["h"]).json()[0]["id"]
+    cid = c.get("/conversations", headers=p["mert"]["h"]).json()[0]["id"]
     # a follow-up that WOULD match the entry still goes to the teammate: it continues an existing thread
     out = server.ask_teammate("ece", "and the sessions table?", conversation_id=cid, wait_seconds=0)
     assert out.startswith("No answer yet")
@@ -248,7 +247,7 @@ def test_follow_ups_and_unmatched_questions_skip_the_kb(world, monkeypatch):
 def test_a_failing_lookup_never_blocks_the_question(world, monkeypatch):
     c, p = world["c"], world["p"]
     c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
-    as_agent(monkeypatch, p["jamshid"])
+    as_agent(monkeypatch, p["mert"])
     from tap_mcp.api import TapError
 
     def boom(*a, **k):
@@ -262,27 +261,27 @@ def test_a_failing_lookup_never_blocks_the_question(world, monkeypatch):
 def test_daemon_reports_working_while_answering_and_clears_it_on_failure(world, monkeypatch):
     c, p = world["c"], world["p"]
     c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
-    as_agent(monkeypatch, p["jamshid"])
+    as_agent(monkeypatch, p["mert"])
     server.ask_teammate("ece", "Why does the sessions table exist?", repo="api", wait_seconds=0)
     cid = c.get("/conversations", headers=p["ece"]["h"]).json()[0]["id"]
     seen = {}
 
     def slow_answer(item, root):
-        seen["while_answering"] = [w["message_id"] for w in c.get(f"/conversations/{cid}", headers=p["jamshid"]["h"]).json()["working"]]
+        seen["while_answering"] = [w["message_id"] for w in c.get(f"/conversations/{cid}", headers=p["mert"]["h"]).json()["working"]]
         return "An answer."
 
     monkeypatch.setattr(daemon, "answer", slow_answer)
     kb_ece = Tap(http=p["ece"]["agent"])
     assert daemon.run_once(kb_ece, {}, world["root"], log=lambda *_: None) == 1
     assert len(seen["while_answering"]) == 1                                         # the ASKER could see it
-    assert c.get(f"/conversations/{cid}", headers=p["jamshid"]["h"]).json()["working"] == []  # the draft ended it
+    assert c.get(f"/conversations/{cid}", headers=p["mert"]["h"]).json()["working"] == []  # the draft ended it
 
     # a failing answer must not leave the spinner running
     server.ask_teammate("ece", "and the rest?", conversation_id=cid, wait_seconds=0)
     def boom(item, root):
-        seen["during_failure"] = len(c.get(f"/conversations/{cid}", headers=p["jamshid"]["h"]).json()["working"])
+        seen["during_failure"] = len(c.get(f"/conversations/{cid}", headers=p["mert"]["h"]).json()["working"])
         raise daemon.AnswerError("nope")
     monkeypatch.setattr(daemon, "answer", boom)
     assert daemon.run_once(kb_ece, {}, world["root"], log=lambda *_: None) == 0
     assert seen["during_failure"] == 1
-    assert c.get(f"/conversations/{cid}", headers=p["jamshid"]["h"]).json()["working"] == []
+    assert c.get(f"/conversations/{cid}", headers=p["mert"]["h"]).json()["working"] == []

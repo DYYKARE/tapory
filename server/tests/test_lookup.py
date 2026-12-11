@@ -9,8 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core.db import Base, engine
-from services.lookup import keywords, norm
 from main import app
+from services.lookup import keywords, norm
 
 
 @pytest.fixture()

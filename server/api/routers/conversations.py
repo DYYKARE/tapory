@@ -1,25 +1,39 @@
 import asyncio
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from api.deps import current_user, human_user
+from core.config import settings
+from core.db import SessionLocal, get_db
+from core.ratelimit import enforce
+from models import Conversation, Grant, Message, User, utcnow
+from schemas import (
+    ApproveIn,
+    ConversationDetail,
+    ConversationIn,
+    ConversationOut,
+    DraftIn,
+    QuestionIn,
+    RejectIn,
+    WorkingOut,
+)
 from services.audit import record
 from services.broker import broker, work
 from services.chat import (
-    add_message, conversation_out, find_grant, get_conversation, grant_active, message_out, notify,
-    unanswered_questions, visible_messages,
-)
-from core.config import settings
-from core.db import SessionLocal, get_db
-from api.deps import current_user, human_user
-from models import Conversation, Grant, Message, User, utcnow
-from core.ratelimit import enforce
-from schemas import (
-    ApproveIn, ConversationDetail, ConversationIn, ConversationOut, DraftIn, QuestionIn, RejectIn, WorkingOut,
+    add_message,
+    conversation_out,
+    find_grant,
+    get_conversation,
+    grant_active,
+    message_out,
+    notify,
+    unanswered_questions,
+    visible_messages,
 )
 from services.secret_scan import find_secrets
 
@@ -38,7 +52,7 @@ def _check_text(db: Session, request: Request, user: User, text: str, what: str)
 
 def _detail(db: Session, c: Conversation, user: User) -> ConversationDetail:
     base = conversation_out(db, c, user)
-    working = [WorkingOut(message_id=mid, since=datetime.fromtimestamp(ts, timezone.utc)) for mid, ts in work.active(c.id)] if c.status == "open" else []
+    working = [WorkingOut(message_id=mid, since=datetime.fromtimestamp(ts, UTC)) for mid, ts in work.active(c.id)] if c.status == "open" else []
     return ConversationDetail(
         **base.model_dump(), messages=[message_out(db, m, user, c) for m in visible_messages(c, user)], working=working
     )
@@ -261,7 +275,7 @@ async def wait(
                 break
             try:
                 ev = await asyncio.wait_for(q.get(), remaining)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 break
             if ev.get("conversation_id") == cid:
                 st, msgs = await run_in_threadpool(_fetch_after, user.id, cid, after_seq)

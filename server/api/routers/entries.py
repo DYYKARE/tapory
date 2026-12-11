@@ -2,15 +2,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
-from services.audit import record
+from api.deps import current_user, human_user
+from api.routers.audit import to_out
 from core.config import settings
 from core.db import get_db
-from api.deps import current_user, human_user
-from models import AuditLog, Entry, EntryShare, Group, GroupMember, User
 from core.ratelimit import enforce
-from api.routers.audit import to_out
-from services.lookup import keywords, rank
+from models import AuditLog, Entry, EntryShare, Group, GroupMember, User
 from schemas import AuditOut, EntryIn, EntryOut, LookupHit, SharesIn, SharesOut, VisibilityIn
+from services.audit import record
+from services.lookup import keywords, rank
 from services.secret_scan import find_secrets
 
 router = APIRouter(prefix="/entries", tags=["entries"])

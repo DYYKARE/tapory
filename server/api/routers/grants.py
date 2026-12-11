@@ -4,14 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from api.deps import current_user, human_user
+from core.config import settings
+from core.db import get_db
+from models import Grant, User, utcnow
+from schemas import GrantIn, GrantOut, ReceivedGrant, UserBrief
 from services.audit import record
 from services.broker import daemons
 from services.chat import grant_active
-from core.config import settings
-from core.db import get_db
-from api.deps import current_user, human_user
-from models import Grant, User, utcnow
-from schemas import GrantIn, GrantOut, ReceivedGrant, UserBrief
 
 router = APIRouter(prefix="/grants", tags=["grants"])
 

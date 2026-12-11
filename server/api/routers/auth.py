@@ -8,16 +8,16 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from api.deps import current_user
 from auth import oidc
-from services.audit import client_ip, record
+from auth.roles import SUPER_ADMIN, initial_role
 from core.config import settings
 from core.db import get_db
-from api.deps import current_user
-from models import User
 from core.ratelimit import enforce, limiter, too_many
-from auth.roles import SUPER_ADMIN, initial_role
-from schemas import LoginIn, OIDCExchangeIn, RegisterIn, TokenOut, UserOut
 from core.security import create_access_token, hash_password, verify_password
+from models import User
+from schemas import LoginIn, OIDCExchangeIn, RegisterIn, TokenOut, UserOut
+from services.audit import client_ip, record
 
 log = logging.getLogger("tap.auth")
 router = APIRouter(prefix="/auth", tags=["auth"])

@@ -6,9 +6,8 @@ Run from the server venv (it has both the app and the client installed):
 
 import os
 import sys
-from pathlib import Path
-
 import tempfile as _tempfile
+from pathlib import Path
 
 # A file database, not "sqlite://": an in-memory SQLite shares ONE connection across threads,
 # and the long-poll / SSE endpoints read from a thread pool while other requests write. Concurrent
