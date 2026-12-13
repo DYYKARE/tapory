@@ -2,6 +2,7 @@
 
 import argparse
 import getpass
+import os
 import shutil
 import subprocess
 import sys
@@ -9,7 +10,8 @@ from pathlib import Path
 
 import httpx
 
-from .api import Tap, TapError, load_config, save_config
+from . import api
+from .api import Tap, TapError, clear_token, load_config, save_config
 
 COMMAND_SRC = Path(__file__).parent / "tap-publish.md"
 
@@ -92,6 +94,15 @@ def cmd_whoami(_args) -> int:
         print(e, file=sys.stderr)
         return 1
     print(f"{me['name']} <{me['email']}> @ {load_config()['url']}")
+    return 0
+
+def cmd_logout(_args) -> int:
+    if clear_token():
+        print(f"Signed out: removed the saved token from {api.CONFIG_PATH}.")
+    else:
+        print("Not signed in: there is no saved token to remove.")
+    if os.environ.get("TAP_TOKEN"):
+        print("TAP_TOKEN is still set in your environment, and it is used instead of the file. Unset it to sign out fully.")
     return 0
 
 
@@ -192,6 +203,7 @@ def main() -> None:
         s.set_defaults(fn=fn)
 
     sub.add_parser("whoami").set_defaults(fn=cmd_whoami)
+    sub.add_parser("logout", help="remove the saved token from this machine").set_defaults(fn=cmd_logout)
     d = sub.add_parser("daemon", help="answer teammates' questions from sessions you shared (you approve each answer)")
     d.add_argument("--interval", type=float, default=4.0, help="seconds between checks")
     d.set_defaults(fn=cmd_daemon)

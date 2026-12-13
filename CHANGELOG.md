@@ -14,3 +14,4 @@ Initial public release.
 - SSO (Google or any OpenID Connect provider), roles (developer, admin, super admin), audit log and rate limiting.
 - Alembic migrations, Docker Compose setup (PostgreSQL), and a non-root server image.
 - GitHub Actions (lint, tests, web build, Docker build and scan, CodeQL) and Dependabot.
+- `tap logout` removes the saved token from this machine and keeps the saved server URL.
