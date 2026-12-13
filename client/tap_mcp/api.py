@@ -25,6 +25,21 @@ def save_config(url: str, token: str) -> None:
     CONFIG_PATH.write_text(json.dumps({"url": url.rstrip("/"), "token": token}))
     CONFIG_PATH.chmod(0o600)
 
+def clear_token() -> bool:
+    """Remove the saved token from the config file, keeping the saved URL.
+
+    Returns False when there was no saved token to remove.
+    """
+    if not CONFIG_PATH.exists():
+        return False
+    cfg = json.loads(CONFIG_PATH.read_text())
+    if not cfg.get("token"):
+        return False
+    cfg.pop("token")
+    CONFIG_PATH.write_text(json.dumps(cfg))
+    CONFIG_PATH.chmod(0o600)
+    return True
+
 
 class Tap:
     def __init__(self, http: httpx.Client | None = None, url: str = "", token: str = ""):

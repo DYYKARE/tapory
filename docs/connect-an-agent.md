@@ -5,6 +5,7 @@ pip install -e client                       # provides `tap` and `tap-mcp`
 tap register http://localhost:8000           # or `tap login` if you already have an account
 tap install --dry-run                        # shows exactly what would change
 tap install                                  # asks first; default scope is this project only
+tap logout                                   # removes the saved token from this machine
 ```
 
 `tap install` never writes without confirmation. Default scope is `local` (this

@@ -38,7 +38,7 @@ function People({ me }: { me: User }) {
                     {u.role === "super_admin" ? (
                       <span className="chip role-super"><ShieldCheck size={12} /> {ROLE_LABEL[u.role]}</span>
                     ) : canChange ? (
-                      <select className="input sm" value={u.role} onChange={(e) => setRole(u, e.target.value)}>
+                      <select className="input sm" aria-label={`Role for ${u.name}`} value={u.role} onChange={(e) => setRole(u, e.target.value)}>
                         <option value="developer">Developer</option>
                         <option value="admin">Admin</option>
                       </select>
@@ -80,7 +80,7 @@ function GroupCard({ group, users }: { group: Group; users: Brief[] }) {
       <div className="group-head"><span className="group-dot lg">#</span><h3>{group.name}</h3><span className="muted small">{members.length} member{members.length === 1 ? "" : "s"}</span></div>
       <div className="avatars">{members.map((m) => <Avatar key={m.id} name={m.name} size={26} />)}{members.length === 0 && <span className="muted small">No members yet</span>}</div>
       <div className="inline-form">
-        <select className="input" value={pick} onChange={(e) => setPick(e.target.value)}>
+        <select className="input" aria-label={`Add a member to ${group.name}`} value={pick} onChange={(e) => setPick(e.target.value)}>
           <option value="">Add a member…</option>
           {users.filter((u) => !members.some((m) => m.id === u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
         </select>
@@ -122,7 +122,7 @@ export function AdminPage({ me }: { me: User }) {
           <h2 className="section-title"><Users size={16} /> Groups</h2>
           <p className="muted small">Share an entry with “backend” instead of picking people one by one.</p>
           <form className="inline-form" onSubmit={create}>
-            <input className="input" placeholder="New group name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <input className="input" aria-label="New group name" placeholder="New group name" value={name} onChange={(e) => setName(e.target.value)} required />
             <button className="btn primary"><Plus size={14} /> Create group</button>
           </form>
           {groups.length === 0 ? <Empty icon={Users} title="No groups yet" /> : <div className="grid2">{groups.map((g) => <GroupCard key={g.id} group={g} users={users} />)}</div>}
