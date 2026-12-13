@@ -364,7 +364,7 @@ function Approval({ m, d, onDone }: { m: Msg; d: ConvDetail; onDone: (d: ConvDet
       {m.sources.length > 0 && <div className="chips src">{m.sources.map((s) => <Chip key={s}>{s}</Chip>)}</div>}
       {declining ? (
         <div className="approval-actions">
-          <input className="input" placeholder="Reason shown to them (optional)" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} autoFocus />
+          <input className="input" aria-label="Reason for declining, shown to them (optional)" placeholder="Reason shown to them (optional)" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} autoFocus />
           <button className="btn danger" disabled={busy} onClick={() => send("reject", { reason: reason || null }, "Declined")}>Decline</button>
           <button className="btn ghost" onClick={() => setDeclining(false)}>Back</button>
         </div>

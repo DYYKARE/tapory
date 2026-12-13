@@ -146,7 +146,7 @@ function Palette({ nav, onClose, onTheme, onLogout }: { me: User; nav: Nav[]; on
       <div className="palette" role="dialog" aria-label="Command palette" onKeyDown={onKey}>
         <div className="palette-input">
           <Search size={16} />
-          <input ref={input} placeholder="Search entries, or type a command…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input ref={input} aria-label="Search entries, or type a command" placeholder="Search entries, or type a command…" value={q} onChange={(e) => setQ(e.target.value)} />
           <Kbd>esc</Kbd>
         </div>
         <div className="palette-list">
