@@ -1,0 +1,23 @@
+# Run `pip install pre-commit && pre-commit install` once; the hooks then run on every commit.
+# `pre-commit run --all-files` checks the whole repository.
+# Alembic writes its migration files itself (with a trailing space after "Revises:"), so they are
+# left alone, like ruff.toml does.
+exclude: ^server/migrations/versions/
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+        args: [--fix=lf]

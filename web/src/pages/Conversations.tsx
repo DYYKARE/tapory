@@ -379,4 +379,3 @@ function Approval({ m, d, onDone }: { m: Msg; d: ConvDetail; onDone: (d: ConvDet
     </div>
   );
 }
-
