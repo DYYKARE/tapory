@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, cast, exists, func, or_, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from api.deps import current_user, human_user
@@ -27,6 +28,17 @@ def visible_to(user: User):
         Entry.visibility == "team",
         and_(Entry.visibility == "shared", Entry.id.in_(shared_ids)),
     )
+
+
+def has_tag(tag: str, dialect: str):
+    """SQL filter: entries whose tags include exactly `tag` (no wildcards, case-sensitive)."""
+    if dialect == "postgresql":
+        # tags::jsonb @> '["<tag>"]', with the array sent as a bound JSON value
+        return cast(Entry.tags, JSONB).contains([tag])
+    if dialect == "sqlite":
+        values = func.json_each(Entry.tags).table_valued("value")
+        return exists(select(1).select_from(values).where(values.c.value == tag))
+    raise NotImplementedError(f"Tag filtering is not implemented for the {dialect} database")
 
 
 def get_visible_entry(db: Session, user: User, entry_id: int) -> Entry:
@@ -102,12 +114,10 @@ def search(
         stmt = stmt.where(Entry.repo == repo)
     if author_id:
         stmt = stmt.where(Entry.author_id == author_id)
-    stmt = stmt.order_by(Entry.created_at.desc(), Entry.id.desc())
     if tag:
-        # JSON containment differs per backend; filter in Python for now (small teams).
-        rows = [e for e in db.scalars(stmt) if tag in (e.tags or [])][offset : offset + limit]
-    else:
-        rows = db.scalars(stmt.limit(limit).offset(offset)).all()
+        stmt = stmt.where(has_tag(tag, db.get_bind().dialect.name))
+    stmt = stmt.order_by(Entry.created_at.desc(), Entry.id.desc())
+    rows = db.scalars(stmt.limit(limit).offset(offset)).all()
     # The search text itself is deliberately not logged.
     record(
         db, request, user, "entry.search",

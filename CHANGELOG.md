@@ -15,3 +15,6 @@ Initial public release.
 - Alembic migrations, Docker Compose setup (PostgreSQL), and a non-root server image.
 - GitHub Actions (lint, tests, web build, Docker build and scan, CodeQL) and Dependabot.
 - `tap logout` removes the saved token from this machine and keeps the saved server URL.
+
+### Changed
+- The tag filter of `GET /entries` runs in the database (JSONB containment on PostgreSQL, `json_each` on SQLite), so `limit` and `offset` apply there instead of after loading every visible entry.

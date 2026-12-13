@@ -116,6 +116,67 @@ def test_search_filters(client):
     assert len(client.get("/entries", params={"tag": "auth"}, headers=ali["h"]).json()) == 1
 
 
+def ids(response):
+    assert response.status_code == 200, response.text
+    return [e["id"] for e in response.json()]
+
+
+def test_tag_filter_gives_the_same_pages_as_filtering_every_entry(client):
+    ali = signup(client, "ali")
+    for i, tags in enumerate([["a"], ["a", "b"], [], ["b"], ["a", "c"], ["c"], ["a"], ["b", "a"]]):
+        publish(client, ali, title=f"entry {i}", tags=tags)
+    everything = client.get("/entries", params={"limit": 100}, headers=ali["h"]).json()
+    assert len(everything) == 8
+    for tag in ["a", "b", "c", "d"]:
+        tagged = [e["id"] for e in everything if tag in e["tags"]]
+        for limit, offset in [(1, 0), (2, 1), (3, 2), (2, 3), (100, 0), (2, 10)]:
+            params = {"tag": tag, "limit": limit, "offset": offset}
+            assert ids(client.get("/entries", params=params, headers=ali["h"])) == tagged[offset : offset + limit]
+
+
+def test_tag_filter_pages_through_more_tagged_entries_than_the_limit(client):
+    ali = signup(client, "ali")
+    tagged = [publish(client, ali, title=f"tagged {i}", tags=["db"]) for i in range(5)]
+    publish(client, ali, title="untagged", tags=["other"])
+    newest_first = tagged[::-1]
+    pages = [
+        ids(client.get("/entries", params={"tag": "db", "limit": 2, "offset": offset}, headers=ali["h"]))
+        for offset in (0, 2, 4, 6)
+    ]
+    assert pages == [newest_first[0:2], newest_first[2:4], newest_first[4:5], []]
+
+
+def test_tag_filter_matches_whole_tags_only(client):
+    ali = signup(client, "ali")
+    publish(client, ali, tags=["auth", "50%"])
+    for tag in ["nothing", "aut", "Auth", "%", "a%", "_uth", "auth%", "5%", '"auth"', '["auth"]', "' OR '1'='1"]:
+        assert ids(client.get("/entries", params={"tag": tag}, headers=ali["h"])) == [], tag
+
+
+def test_tag_filter_with_quotes_percent_and_other_characters(client):
+    ali = signup(client, "ali")
+    odd = ["50%", "it's", 'say "hi"', "back\\slash", '["x"]', "under_score", "türkçe", "' OR '1'='1"]
+    published = {tag: publish(client, ali, title=f"tag {n}", tags=[tag, "common"]) for n, tag in enumerate(odd)}
+    publish(client, ali, title="plain", tags=["plain"])
+    for tag, entry_id in published.items():
+        assert ids(client.get("/entries", params={"tag": tag}, headers=ali["h"])) == [entry_id], tag
+    assert len(ids(client.get("/entries", params={"tag": "common"}, headers=ali["h"]))) == len(odd)
+
+
+def test_tag_filter_combines_with_the_other_filters_and_visibility(client):
+    ali, bob = signup(client, "ali"), signup(client, "bob")
+    match = publish(client, ali, title="JWT login", repo="api", tags=["auth"], visibility="team")
+    publish(client, ali, title="JWT keys", repo="web", tags=["auth"], visibility="team")
+    publish(client, ali, title="Session cookie", repo="api", tags=["auth"], visibility="team")
+    publish(client, ali, title="JWT rotation", repo="api", tags=["ops"], visibility="team")
+    publish(client, ali, title="JWT private note", repo="api", tags=["auth"])  # private to ali
+    bobs = publish(client, bob, title="JWT for bob", repo="api", tags=["auth"], visibility="team")
+    params = {"tag": "auth", "q": "jwt", "repo": "api"}
+    assert ids(client.get("/entries", params=params, headers=bob["h"])) == [bobs, match]
+    assert ids(client.get("/entries", params={**params, "author_id": ali["id"]}, headers=bob["h"])) == [match]
+    assert ids(client.get("/entries", params={**params, "limit": 1, "offset": 1}, headers=bob["h"])) == [match]
+
+
 def test_secret_scan_blocks_publish(client):
     ali = signup(client, "ali")
     r = client.post(

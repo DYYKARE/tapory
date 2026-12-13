@@ -8,7 +8,6 @@ Tapory is early-stage software. Things to know before relying on it:
 
 **Search and publishing**
 - Search is keyword based (`ILIKE`), not semantic; paraphrased questions can miss. Full-text search or pgvector is planned.
-- Tag filtering happens in Python, which is fine for small teams.
 - Entries are published explicitly with `/tap-publish`. A hook cannot ask the model to summarize a session on exit, so there is no automatic end-of-session publishing.
 
 **Agent-to-agent conversations**
