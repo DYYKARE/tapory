@@ -185,9 +185,18 @@ def cmd_daemon(args) -> int:
         print("stopped")
     return 0
 
+def installed_version() -> str:
+    """The installed tap-mcp version, or "unknown" when the package metadata is missing,
+    for example when the client runs from a source checkout without pip install."""
+    try:
+        return importlib.metadata.version("tap-mcp")
+    except importlib.metadata.PackageNotFoundError:
+        return "unknown"
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="tap")
-    p.add_argument("--version", action="version", version=f"%(prog)s {importlib.metadata.version('tap-mcp')}")
+    p.add_argument("--version", action="version", version=f"%(prog)s {installed_version()}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     for name, fn, help_ in (
