@@ -250,6 +250,11 @@ class HeartbeatIn(BaseModel):
     sessions: list[SessionInfo] = []
 
 
+class HeartbeatOut(BaseModel):
+    active_grants: int
+    send_sessions: bool
+
+
 class PendingQuestion(BaseModel):
     conversation_id: int
     message_id: int

@@ -30,6 +30,17 @@ export function SharingPage({ me }: { me: Brief }) {
     const t = setInterval(() => api<DaemonStatus>("/daemon/status").then(setDaemon).catch(() => {}), 15000);
     return () => clearInterval(t);
   }, [reload, me.id]);
+  // The daemon only uploads its session list once the panel asks (the status call), so the first
+  // answer is often "online, no sessions yet": look again every 3 s for up to ~30 s.
+  const waiting = !!daemon?.online && daemon.sessions.length === 0;
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    if (!waiting) { setGaveUp(false); return; }
+    const t = setInterval(() => api<DaemonStatus>("/daemon/status").then(setDaemon).catch(() => {}), 3000);
+    const stop = setTimeout(() => setGaveUp(true), 30000);
+    return () => { clearInterval(t); clearTimeout(stop); };
+  }, [waiting]);
+  const fetching = waiting && !gaveUp;
   useLive((e) => e === null && reload());
 
   const [session, setSession] = useState("");
@@ -82,7 +93,9 @@ export function SharingPage({ me }: { me: Brief }) {
 
       <section className="panel">
         <div className="section-title"><Share2 size={16} /> Share a session</div>
-        {!daemon?.online || daemon.sessions.length === 0 ? (
+        {fetching ? (
+          <p className="small muted">Getting your sessions from the daemon…</p>
+        ) : !daemon?.online || daemon.sessions.length === 0 ? (
           <p className="small muted">Start the daemon above first. It reports which Claude Code sessions exist on your machine (their titles stay visible only to you).</p>
         ) : (
           <form className="stack" onSubmit={share}>

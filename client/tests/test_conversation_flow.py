@@ -24,7 +24,7 @@ from main import app
 from services.broker import daemons
 from services.broker import work as work_registry
 from tap_mcp import daemon, server
-from tap_mcp.api import Tap
+from tap_mcp.api import Tap, TapError
 
 SID = "11111111-2222-3333-4444-555555555555"
 
@@ -205,9 +205,95 @@ def test_daemon_failures_leave_no_draft_and_stop_after_three_tries(world, monkey
 
 def test_heartbeat_reports_local_sessions(world):
     p = world["p"]
+    world["c"].get("/daemon/status", headers=p["ece"]["h"])  # the panel asks for the list
     Tap(http=p["ece"]["agent"]).heartbeat(daemon.scan_sessions(world["root"]))
     st = world["c"].get("/daemon/status", headers=p["ece"]["h"]).json()
     assert st["online"] and st["sessions"][0]["id"] == SID and st["sessions"][0]["title"] == "auth work"
+
+
+class Clock:
+    t = 100.0
+
+    def __call__(self):
+        return self.t
+
+
+def _loop(world, who="ece"):
+    clock, logs = Clock(), []
+    return daemon.Loop(Tap(http=world["p"][who]["agent"]), world["root"], logs.append, clock=clock), clock, logs
+
+
+def test_idle_daemon_neither_polls_nor_scans_and_resumes_with_a_grant(world, monkeypatch):
+    c, p = world["c"], world["p"]
+    loop, clock, logs = _loop(world)
+    polls, scans = [], []
+    monkeypatch.setattr(loop.tap, "pending", lambda: polls.append(1) or [])
+    real_scan = daemon.scan_sessions
+    monkeypatch.setattr(daemon, "scan_sessions", lambda *a, **k: scans.append(1) or real_scan(*a, **k))
+    for _ in range(4):
+        loop.step()
+        clock.t += 4
+    loop.step()
+    assert polls == [] and scans == []
+    assert sum("idle" in l for l in logs) == 1 and any("active grants: 0" in l for l in logs)
+    assert c.get("/daemon/status", headers=p["ece"]["h"]).json()["sessions"] == []  # nothing was uploaded
+    c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
+    clock.t += 4
+    loop.step()
+    assert polls == []  # not beaten yet: a new share is noticed within the beat interval
+    clock.t += 10
+    loop.step()
+    assert polls == [1] and sum("shared again" in l for l in logs) == 1
+
+
+def test_daemon_sends_sessions_only_when_the_panel_asks(world, monkeypatch):
+    c, p = world["c"], world["p"]
+    loop, clock, logs = _loop(world)
+    scans = []
+    real_scan = daemon.scan_sessions
+    monkeypatch.setattr(daemon, "scan_sessions", lambda *a, **k: scans.append(1) or real_scan(*a, **k))
+    loop.step()
+    assert scans == [] and daemons.sessions(p["ece"]["id"]) == []
+    c.get("/daemon/status", headers=p["ece"]["h"])
+    clock.t += 10
+    loop.step()
+    assert scans == [1]
+    st = c.get("/daemon/status", headers=p["ece"]["h"]).json()
+    assert st["online"] and st["sessions"][0]["id"] == SID
+
+
+def test_a_failing_scan_does_not_hide_a_new_grant(world, monkeypatch):
+    c, p = world["c"], world["p"]
+    loop, clock, logs = _loop(world)
+    loop.step()
+    assert loop.active is False
+    c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
+    c.get("/daemon/status", headers=p["ece"]["h"])
+
+    def broken_scan(_root):
+        raise OSError("file vanished")
+
+    monkeypatch.setattr(daemon, "scan_sessions", broken_scan)
+    clock.t += 10
+    loop.step()
+    assert loop.active is True and any("file vanished" in m for m in logs)
+
+
+def test_failed_heartbeat_is_survived_and_old_server_means_active(world, monkeypatch):
+    loop, clock, logs = _loop(world)
+    polls = []
+    monkeypatch.setattr(loop.tap, "pending", lambda: polls.append(1) or [])
+    def boom(_s):
+        raise TapError("503: down")
+    monkeypatch.setattr(loop.tap, "heartbeat", boom)
+    loop.step()
+    assert any("server: 503" in l for l in logs)
+    loop.step()  # same instant: no retry storm
+    assert sum("server:" in l for l in logs) == 1
+    clock.t += 10
+    monkeypatch.setattr(loop.tap, "heartbeat", lambda _s: None)  # older server: 204, no body
+    loop.step()
+    assert loop.active is True and polls  # behaves as if grants are active
 
 
 # ------------------------------------------------------------- Tap first

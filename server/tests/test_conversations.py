@@ -443,7 +443,8 @@ def test_daemon_heartbeat_and_session_list(client, team):
     root, ece, jam = team
     assert client.get("/daemon/status", headers=ece["h"]).json() == {"online": False, "sessions": []}
     r = client.post("/daemon/heartbeat", json={"sessions": [{"id": "sess-1", "title": "auth work", "cwd": "/w/api"}]}, headers=ece["ah"])
-    assert r.status_code == 204
+    assert r.status_code == 200  # the status call above asked for the list, so it is kept
+    assert r.json() == {"active_grants": 0, "send_sessions": True}
     st = client.get("/daemon/status", headers=ece["h"]).json()
     assert st["online"] is True and st["sessions"][0]["id"] == "sess-1"
     # session titles belong to their owner
@@ -460,6 +461,72 @@ def test_daemon_heartbeat_and_session_list(client, team):
         assert client.get("/daemon/status", headers=ece["h"]).json()["online"] is False
     finally:
         settings.daemon_online_seconds = old
+
+
+SESS = {"sessions": [{"id": "sess-1", "title": "secret refactor", "cwd": "/w/api"}]}
+
+
+def test_titles_are_not_stored_or_returned_without_a_fresh_request(client, team):
+    root, ece, jam = team
+    r = client.post("/daemon/heartbeat", json=SESS, headers=ece["ah"])  # an older daemon sends them anyway
+    assert r.status_code == 200 and r.json() == {"active_grants": 0, "send_sessions": False}
+    assert daemons.sessions(ece["id"]) == []
+    daemons.want_sessions(ece["id"])  # asking afterwards must not reveal what was sent before
+    assert client.get("/daemon/status", headers=ece["h"]).json() == {"online": True, "sessions": []}
+
+
+def test_titles_arrive_after_the_panel_asks_and_disappear_after_expiry(client, team, monkeypatch):
+    root, ece, jam = team
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    client.get("/daemon/status", headers=ece["h"])
+    assert client.post("/daemon/heartbeat", json={"sessions": []}, headers=ece["ah"]).json()["send_sessions"] is True
+    client.post("/daemon/heartbeat", json=SESS, headers=ece["ah"])
+    assert client.get("/daemon/status", headers=ece["h"]).json()["sessions"][0]["title"] == "secret refactor"
+    now[0] += 46
+    assert daemons.sessions(ece["id"]) == []  # expired: not returned and no longer held
+    assert daemons._d[ece["id"]]["sessions"] == []
+    assert client.post("/daemon/heartbeat", json=SESS, headers=ece["ah"]).json()["send_sessions"] is False
+    assert daemons._d[ece["id"]]["sessions"] == []
+    # the mark works before the daemon is online and a beat does not erase it
+    client.get("/daemon/status", headers=jam["h"])
+    assert client.post("/daemon/heartbeat", json={"sessions": []}, headers=jam["ah"]).json()["send_sessions"] is True
+    assert client.post("/daemon/heartbeat", json={"sessions": []}, headers=jam["ah"]).json()["send_sessions"] is True
+
+
+def test_a_regular_beat_does_not_blank_the_list_while_the_panel_is_open(client, team):
+    root, ece, jam = team
+    client.get("/daemon/status", headers=ece["h"])
+    client.post("/daemon/heartbeat", json=SESS, headers=ece["ah"])
+    client.post("/daemon/heartbeat", json={"sessions": []}, headers=ece["ah"])  # the next regular beat
+    assert client.get("/daemon/status", headers=ece["h"]).json()["sessions"][0]["id"] == "sess-1"
+
+
+def test_a_new_request_does_not_bring_back_expired_titles(client, team, monkeypatch):
+    root, ece, jam = team
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    client.get("/daemon/status", headers=ece["h"])
+    client.post("/daemon/heartbeat", json=SESS, headers=ece["ah"])
+    now[0] += 46  # page closed and daemon stopped: nothing else touched the registry
+    assert client.get("/daemon/status", headers=ece["h"]).json()["sessions"] == []
+
+
+def test_heartbeat_counts_only_my_live_grants(client, team):
+    root, ece, jam = team
+    beat = lambda who: client.post("/daemon/heartbeat", json={"sessions": []}, headers=who["ah"]).json()["active_grants"]
+    assert beat(ece) == 0
+    keep, revoked, expired = share(client, ece), share(client, ece, repo="web"), share(client, ece, repo="ui")
+    share(client, jam, repo="other")
+    client.delete(f"/grants/{revoked['id']}", headers=ece["h"])
+    with SessionLocal() as db:
+        db.get(Grant, expired["id"]).expires_at = utcnow() - timedelta(minutes=1)
+        db.commit()
+    assert beat(ece) == 1 and beat(jam) == 1
+    with SessionLocal() as db:
+        db.get(Grant, keep["id"]).used_questions = 10  # used up, but the last question may be waiting
+        db.commit()
+    assert beat(ece) == 1
 
 
 # ------------------------------------------------------- "agent is working"

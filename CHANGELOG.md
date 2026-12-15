@@ -14,6 +14,7 @@ Initial public release.
 - SSO (Google or any OpenID Connect provider), roles (developer, admin, super admin), audit log and rate limiting.
 - Alembic migrations, Docker Compose setup (PostgreSQL), and a non-root server image.
 - GitHub Actions (lint, tests, web build, Docker build and scan, CodeQL) and Dependabot.
+- `tap daemon` is quiet while nothing is shared: it only sends a heartbeat every 10 seconds, stops polling for questions, and uploads your local session titles only while the Sharing page asks for them.
 - `tap logout` removes the saved token from this machine and keeps the saved server URL.
 - `tap --version` prints the installed version of the client.
 - Drafts and approvals are refused once a grant is revoked or expired; revoking also withdraws open questions and unsent drafts.
