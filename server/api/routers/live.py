@@ -52,6 +52,12 @@ def heartbeat(body: HeartbeatIn, request: Request, db: Session = Depends(get_db)
     return HeartbeatOut(active_grants=sum(1 for g in mine if grant_valid(g)), send_sessions=daemons.wants_sessions(user.id))
 
 
+@router.delete("/daemon/heartbeat", status_code=204)
+def heartbeat_stop(request: Request, user: User = Depends(current_user)):
+    """The local daemon is stopping: show it offline at once instead of after the heartbeat window."""
+    daemons.stop(user.id, getattr(request.state, "agent_id", None))
+
+
 @router.get("/daemon/status")
 def daemon_status(user: User = Depends(human_user)):
     """For the panel: is my daemon online, and which local sessions can I share?

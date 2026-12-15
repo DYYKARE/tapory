@@ -86,6 +86,17 @@ class DaemonRegistry:
             keep = (sessions or self._d.get(user_id, {}).get("sessions", [])) if self._wanted(user_id) else []
             self._d[user_id] = {"seen": time.monotonic(), "agent_id": agent_id, "sessions": keep}
 
+    def stop(self, user_id: int, agent_id: int | None) -> None:
+        """The daemon says it is shutting down: forget it (and its titles) at once.
+
+        An entry last written by another agent (a daemon on another machine) is left alone.
+        The "panel wants sessions" mark stays, so a restarted daemon sends the list again.
+        """
+        with self._lock:
+            d = self._d.get(user_id)
+            if d is not None and d["agent_id"] == agent_id:
+                del self._d[user_id]
+
     def online(self, user_id: int, within: float) -> bool:
         with self._lock:
             d = self._d.get(user_id)

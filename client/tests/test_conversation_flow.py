@@ -67,6 +67,7 @@ def world(tmp_path, monkeypatch):
                 daemon.subprocess, "run",
                 lambda cmd, *a, **kw: real_run([sys.executable, cmd[0], *cmd[1:]] if cmd[0] == str(fake) else cmd, *a, **kw),
             )
+        daemons.beat(people["ece"]["id"], None, [])  # Ece's daemon is online unless a test says otherwise
         yield {"c": c, "p": people, "root": tmp_path / "projects", "calls": calls, "work": work}
 
 
@@ -178,6 +179,7 @@ def test_tool_errors_are_readable(world, monkeypatch):
     assert "hasn't shared" in server.ask_teammate("ece", "hi", repo="api")
     assert server.who_can_i_ask().startswith("Nobody has shared")
     world["c"].post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
+    daemons.clear()
     assert "ece: api" in server.who_can_i_ask("api") and "OFFLINE" in server.who_can_i_ask("api")
     daemons.beat(p["ece"]["id"], None, [])
     assert "online" in server.who_can_i_ask("api") and "OFFLINE" not in server.who_can_i_ask("api")
@@ -390,3 +392,122 @@ def test_daemon_drops_a_question_when_sharing_ended_mid_answer(world, monkeypatc
     assert list(attempts.values()) == [daemon.MAX_ATTEMPTS]  # never retried
     cid = c.get("/conversations", headers=p["mert"]["h"]).json()[0]["id"]
     assert "access ended" in server.check_answer(cid, wait_seconds=0)
+
+
+def test_ask_teammate_returns_at_once_when_the_agent_is_offline_but_keeps_the_question(world, monkeypatch):
+    c, p = world["c"], world["p"]
+    c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
+    as_agent(monkeypatch, p["mert"])
+    daemons.clear()
+    t0 = time.monotonic()
+    out = server.ask_teammate("ece", "Why does the sessions table exist?", repo="api", wait_seconds=60)
+    assert time.monotonic() - t0 < 5  # did not wait for the 60 s
+    assert "offline" in out and "saved" in out and "tap daemon" in out and "check_answer(conversation_id=" in out
+    cid = c.get("/conversations", headers=p["mert"]["h"]).json()[0]["id"]
+    assert [m["role"] for m in c.get(f"/conversations/{cid}", headers=p["ece"]["h"]).json()["messages"]] == ["question"]
+    assert "offline" in server.check_answer(cid, wait_seconds=60)  # no draft, nothing running: no waiting either
+    assert "offline" in server.ask_teammate("ece", "and more?", conversation_id=cid, wait_seconds=60)
+
+
+def test_check_answer_still_returns_an_available_answer_when_offline(world, monkeypatch):
+    c, p = world["c"], world["p"]
+    c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"])
+    as_agent(monkeypatch, p["mert"])
+    server.ask_teammate("ece", "Why does the sessions table exist?", repo="api", wait_seconds=0)
+    daemon.run_once(Tap(http=p["ece"]["agent"]), {}, world["root"], log=lambda *_: None)
+    cid = c.get("/conversations", headers=p["mert"]["h"]).json()[0]["id"]
+    d = c.get(f"/conversations/{cid}", headers=p["ece"]["h"]).json()
+    c.post(f"/conversations/{cid}/messages/{d['messages'][1]['id']}/approve", json={}, headers=p["ece"]["h"])
+    daemons.clear()
+    assert "refresh token families" in server.check_answer(cid, wait_seconds=0)
+
+
+def test_delete_heartbeat_clears_status_at_once_only_for_the_caller(world):
+    c, p = world["c"], world["p"]
+    ece, mert = Tap(http=p["ece"]["agent"]), Tap(http=p["mert"]["agent"])
+    ece.heartbeat([])
+    mert.heartbeat([])
+    assert c.get("/daemon/status", headers=p["ece"]["h"]).json()["online"]
+    ece.heartbeat_stop()
+    assert not c.get("/daemon/status", headers=p["ece"]["h"]).json()["online"]
+    assert c.get("/daemon/status", headers=p["mert"]["h"]).json()["online"]
+
+
+def test_delete_heartbeat_keeps_an_entry_written_by_another_agent(world):
+    c, p = world["c"], world["p"]
+    uid = p["ece"]["id"]
+    daemons.beat(uid, 9999, [])  # a daemon on another machine
+    Tap(http=p["ece"]["agent"]).heartbeat_stop()
+    assert c.get("/daemon/status", headers=p["ece"]["h"]).json()["online"]
+
+
+def test_delete_heartbeat_drops_titles_but_keeps_the_panel_request(world):
+    c, p = world["c"], world["p"]
+    ece = Tap(http=p["ece"]["agent"])
+    c.get("/daemon/status", headers=p["ece"]["h"])
+    ece.heartbeat(daemon.scan_sessions(world["root"]))
+    assert daemons.sessions(p["ece"]["id"])
+    ece.heartbeat_stop()
+    assert daemons.sessions(p["ece"]["id"]) == [] and daemons.wants_sessions(p["ece"]["id"])
+
+
+def test_online_window_default_is_about_three_beats():
+    from core.config import Settings
+    assert Settings().daemon_online_seconds == 35
+
+
+def _recording_tap(world):
+    events, tap = [], Tap(http=world["p"]["ece"]["agent"])
+    tap.heartbeat = lambda s: events.append("beat") or {"active_grants": 1}
+    tap.heartbeat_stop = lambda timeout=3.0: events.append("stop")
+    return tap, events
+
+
+def test_serve_signals_offline_on_ctrl_c_and_survives_a_failing_signal(world, monkeypatch):
+    tap, events = _recording_tap(world)
+    monkeypatch.setattr(daemon.time, "sleep", lambda s: (_ for _ in ()).throw(KeyboardInterrupt()))
+    with pytest.raises(KeyboardInterrupt):
+        daemon.serve(tap, root=world["root"], log=lambda *_: None)
+    assert events[-1] == "stop" and events.count("stop") == 1
+
+    def boom(timeout=3.0):
+        raise TapError("Cannot reach the tap server")
+    tap.heartbeat_stop = boom
+    with pytest.raises(KeyboardInterrupt):  # the original exit stays visible, not the failed signal
+        daemon.serve(tap, root=world["root"], log=lambda *_: None)
+
+
+def test_serve_signals_offline_after_an_unexpected_error(world, monkeypatch):
+    tap, events = _recording_tap(world)
+    monkeypatch.setattr(daemon.time, "sleep", lambda s: (_ for _ in ()).throw(RuntimeError("x")))
+    with pytest.raises(RuntimeError):
+        daemon.serve(tap, root=world["root"], log=lambda *_: None)
+    assert events[-1] == "stop"
+
+
+def test_beats_continue_while_an_answer_runs_and_stop_before_the_offline_signal(world, monkeypatch):
+    tap, events = _recording_tap(world)
+    beats = threading.Semaphore(0)
+    tap.heartbeat = lambda s: events.append("beat") or beats.release() or {"active_grants": 1}
+    with daemon.beating(tap, every=0.01):
+        for _ in range(3):
+            assert beats.acquire(timeout=10)  # beats arrive while the "answer" is still running
+    n = events.count("beat")
+    tap.heartbeat_stop()
+    time.sleep(0.1)
+    assert events.count("beat") == n and events[-1] == "stop"  # nothing after the offline signal
+
+
+def test_beater_ignores_heartbeat_errors_and_stops_when_the_body_raises(world):
+    tap, _ = _recording_tap(world)
+    calls_ = threading.Semaphore(0)
+
+    def failing(s):
+        calls_.release()
+        raise TapError("down")
+    tap.heartbeat = failing
+    with pytest.raises(ValueError):
+        with daemon.beating(tap, every=0.01):
+            assert calls_.acquire(timeout=10) and calls_.acquire(timeout=10)  # kept going after an error
+            raise ValueError("answer crashed")
+    assert not any(t.name == "tap-heartbeat" for t in threading.enumerate())

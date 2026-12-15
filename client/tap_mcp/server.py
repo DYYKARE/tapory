@@ -156,6 +156,14 @@ def _render_reply(who: str, cid: int, m: dict) -> str:
         f"Ask a follow-up with ask_teammate(person, question, conversation_id={cid}).]"
     )
 
+def _offline_note(who: str, cid: int) -> str:
+    return (
+        f"No answer yet, and {who}'s agent is offline. The question is saved (conversation #{cid}). Answering may need "
+        f"{who} to run `tap daemon`, and {who} approves every answer first. Look again later with "
+        f"check_answer(conversation_id={cid}); keep going with other work meanwhile."
+    )
+
+
 def _await_reply(cid: int, question_id: int, after_seq: int, who: str, wait_seconds: int) -> str:
     deadline = time.monotonic() + max(0, wait_seconds)
     seq = after_seq
@@ -218,7 +226,10 @@ def ask_teammate(
         else:
             d = tap().start_conversation(who["id"], question, repo or None)
         q = next(m for m in reversed(d["messages"]) if m["role"] == "question")
-        return _await_reply(d["id"], q["id"], q["seq"], d["target"]["name"] if conversation_id else who["name"], wait_seconds)
+        name = d["target"]["name"] if conversation_id else who["name"]
+        if not d.get("daemon_online", True):
+            return _offline_note(name, d["id"])  # nobody is there to answer: do not make the caller wait
+        return _await_reply(d["id"], q["id"], q["seq"], name, wait_seconds)
     except TapError as e:
         return f"Error: {e}"
 
@@ -234,6 +245,10 @@ def check_answer(conversation_id: int, wait_seconds: int = 30) -> str:
         if not waiting:
             return _render_reply(who, conversation_id, replies[qs[-1]["id"]]) if qs else "Empty conversation."
         q = waiting[0]
+        # Offline and nothing in progress: waiting cannot help. (A draft may exist that the asker must not
+        # learn about, so the message is the same whatever the reason.)
+        if not d.get("daemon_online", True) and not d.get("working_count"):
+            return _offline_note(who, conversation_id)
         return _await_reply(conversation_id, q["id"], d["messages"][-1]["seq"], who, wait_seconds)
     except TapError as e:
         return f"Error: {e}"

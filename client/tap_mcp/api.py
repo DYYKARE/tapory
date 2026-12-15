@@ -125,6 +125,10 @@ class Tap:
     def heartbeat(self, sessions: list[dict]):
         return self._call("POST", "/daemon/heartbeat", json={"sessions": sessions})
 
+    def heartbeat_stop(self, timeout: float = 3.0):
+        """Tell the server this daemon is stopping, so teammates see it offline at once."""
+        return self._call("DELETE", "/daemon/heartbeat", timeout=timeout)
+
     def set_working(self, cid: int, mid: int):
         return self._call("PUT", f"/conversations/{cid}/working/{mid}")
 

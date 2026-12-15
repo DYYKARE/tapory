@@ -27,7 +27,10 @@ export function SharingPage({ me }: { me: Brief }) {
   useEffect(() => {
     reload();
     api<Brief[]>("/users").then((u) => setPeople(u.filter((x) => x.id !== me.id))).catch(() => {});
-    const t = setInterval(() => api<DaemonStatus>("/daemon/status").then(setDaemon).catch(() => {}), 15000);
+    const t = setInterval(() => {
+      api<DaemonStatus>("/daemon/status").then(setDaemon).catch(() => {});
+      api<ReceivedGrant[]>("/grants/received").then(setReceived).catch(() => {}); // teammates' agents may have gone offline
+    }, 15000);
     return () => clearInterval(t);
   }, [reload, me.id]);
   // The daemon only uploads its session list once the panel asks (the status call), so the first
