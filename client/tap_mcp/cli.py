@@ -179,6 +179,7 @@ def cmd_daemon(args) -> int:
         print(f"Cannot start: {e}")
         return 1
     print(f"Signed in as {me['name']}. Sessions on this machine: {len(daemon.scan_sessions())}")
+    daemon.install_sigterm()
     try:
         daemon.serve(tap, interval=args.interval)
     except KeyboardInterrupt:

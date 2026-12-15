@@ -171,6 +171,15 @@ function Thread({ id, me, onChanged }: { id: number; me: User; onChanged: () => 
   );
   useEffect(() => void load(), [load]);
   useLive((e) => (e === null || e.conversation_id === id) && load());
+  // Daemon online/offline changes send no event: poll while the conversation is open. A refetch only
+  // replaces `d`; it keeps the thread scroll (the scroll effect watches message counts) and the typed
+  // text (each Approval holds its own state and keeps its key, so an edited draft survives).
+  const open = d?.status === "open";
+  useEffect(() => {
+    if (!open) return;
+    const t = setInterval(() => void load(), 15000);
+    return () => clearInterval(t);
+  }, [open, load]);
   useEffect(() => {
     // Block body on purpose: an effect must return a cleanup function or nothing, never a value.
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });

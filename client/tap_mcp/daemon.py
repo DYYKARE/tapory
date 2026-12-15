@@ -11,8 +11,11 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
+import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from .api import Tap, TapError
@@ -165,6 +168,46 @@ def run_once(tap: Tap, attempts: dict[int, int], root: Path = PROJECTS, log=_say
 BEAT_EVERY = 10.0
 
 
+@contextmanager
+def beating(tap: Tap, every: float | None = None):
+    """Keep sending (empty) heartbeats from a helper thread while the body runs.
+
+    `run_once` can block for minutes on one answer; without this the daemon would look offline meanwhile.
+    The thread is stopped and joined on the way out, so no beat can follow the offline signal.
+    """
+    every = BEAT_EVERY if every is None else every
+    stop = threading.Event()
+
+    def beat() -> None:
+        while not stop.wait(every):
+            try:
+                tap.heartbeat([])
+            except Exception:  # noqa: BLE001 - best effort; the main loop reports server trouble
+                pass
+
+    t = threading.Thread(target=beat, name="tap-heartbeat", daemon=True)
+    t.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        t.join()
+
+
+def install_sigterm() -> None:
+    """Make SIGTERM leave the daemon the same way Ctrl+C does. Only valid in the main thread."""
+    if threading.current_thread() is not threading.main_thread():
+        return
+
+    def _term(_signum, _frame):
+        raise KeyboardInterrupt
+
+    try:
+        signal.signal(signal.SIGTERM, _term)
+    except (ValueError, OSError):  # not available here: Ctrl+C still works
+        pass
+
+
 class Loop:
     """State of the daemon loop; `step()` is one iteration, so tests need no sleeping."""
 
@@ -198,7 +241,8 @@ class Loop:
                 self._beat()
             if self.active is not False and (self.last_poll is None or now - self.last_poll >= self.interval):
                 self.last_poll = now
-                run_once(self.tap, self.attempts, self.root, self.log)
+                with beating(self.tap):
+                    run_once(self.tap, self.attempts, self.root, self.log)
         except TapError as e:
             self.log(f"server: {e}")
         except Exception as e:  # keep the daemon alive
@@ -208,6 +252,12 @@ class Loop:
 def serve(tap: Tap, interval: float = 4.0, root: Path = PROJECTS, log=_say) -> None:
     loop = Loop(tap, root, log, interval)
     log("tap daemon running. Questions are answered from sessions you shared; you approve each answer in the panel.")
-    while True:
-        loop.step()
-        time.sleep(min(interval, 2.0))
+    try:
+        while True:
+            loop.step()
+            time.sleep(min(interval, 2.0))
+    finally:
+        try:  # tell the server at once; failure must not hide why we are leaving
+            tap.heartbeat_stop()
+        except Exception:  # noqa: BLE001
+            pass

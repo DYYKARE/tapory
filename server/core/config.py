@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     chat_conversations_per_hour: int = 20   # per asker
     chat_messages_per_hour: int = 60        # per asker
     max_message_chars: int = 8000
-    daemon_online_seconds: int = 90         # heartbeat freshness
+    daemon_online_seconds: int = 35         # heartbeat freshness
     # Audit log
     audit_retention_days: int = 180
     trust_proxy: bool = False            # read client IP from X-Forwarded-For (only behind your own proxy!)
