@@ -67,7 +67,7 @@ class Tap:
             raise TapError(f"{r.status_code}: {detail}")
         return None if r.status_code == 204 else r.json()
 
-    
+
     def search(self, q=None, repo=None, tag=None, limit=10):
         params = {k: v for k, v in dict(q=q, repo=repo, tag=tag, limit=limit).items() if v}
         return self._call("GET", "/entries", params=params)
@@ -110,7 +110,7 @@ class Tap:
         )
 
     # --- the answering side (daemon) -------------------------------------------------
-    
+
     def pending(self):
         return self._call("GET", "/daemon/pending")
 

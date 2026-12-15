@@ -16,3 +16,4 @@ Initial public release.
 - GitHub Actions (lint, tests, web build, Docker build and scan, CodeQL) and Dependabot.
 - `tap logout` removes the saved token from this machine and keeps the saved server URL.
 - `tap --version` prints the installed version of the client.
+- `.editorconfig` and a `.pre-commit-config.yaml` (ruff and whitespace checks) for contributors.

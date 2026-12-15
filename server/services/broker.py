@@ -12,7 +12,7 @@ from collections.abc import Iterable
 
 
 class Broker:
-    
+
     def __init__(self) -> None:
         self._subs: dict[int, list[tuple[asyncio.AbstractEventLoop, asyncio.Queue]]] = defaultdict(list)
         self._lock = threading.Lock()
