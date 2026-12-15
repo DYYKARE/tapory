@@ -18,7 +18,7 @@ def _aware(dt: datetime) -> datetime:
 
 
 def grant_valid(g: Grant) -> bool:
-    """Not revoked, not expired: the daemon may still answer questions already asked."""
+    """Not revoked, not expired. Required to answer as well as to ask: once access ends, open questions are withdrawn."""
     return g.revoked_at is None and _aware(g.expires_at) > utcnow()
 
 
@@ -97,9 +97,22 @@ def conversation_out(db: Session, c: Conversation, viewer: User) -> Conversation
 
 
 def unanswered_questions(c: Conversation) -> list[Message]:
-    """Questions no answer (draft, delivered or rejected) refers to yet, oldest first."""
-    answered = {m.in_reply_to for m in c.messages if m.role == "answer"}
+    """Questions no answer (draft, delivered or rejected) or system notice refers to yet, oldest first."""
+    answered = {m.in_reply_to for m in c.messages if m.role in ("answer", "system")}
     return [m for m in c.messages if m.role == "question" and m.id not in answered]
+
+
+def withdraw_open(db: Session, c: Conversation) -> bool:
+    """Access ended: withdraw drafts awaiting approval and unanswered questions, and tell the asker only that."""
+    drafts = [m for m in c.messages if m.role == "answer" and m.status == "pending_approval"]
+    qids = [m.id for m in unanswered_questions(c)] + [m.in_reply_to for m in drafts]
+    for m in drafts:
+        m.status = "withdrawn"
+        m.decided_at = utcnow()
+    for qid in qids:
+        add_message(db, c, role="system", in_reply_to=qid,
+                    content=f"{c.target.name}'s shared access ended before this question was answered.")
+    return bool(qids)
 
 
 def notify(c: Conversation, event_type: str, recipients: set[int] | None = None, message: Message | None = None) -> None:

@@ -151,7 +151,11 @@ def run_once(tap: Tap, attempts: dict[int, int], root: Path = PROJECTS, log=_say
             sent += 1
             log("  draft submitted; waiting for your approval in the panel")
         except (AnswerError, TapError) as e:
-            log(f"  failed ({attempts[mid]}/{MAX_ATTEMPTS}): {e}")
+            if getattr(e, "status_code", None) == 409:  # access ended or question withdrawn: retrying cannot help
+                attempts[mid] = MAX_ATTEMPTS
+                log(f"  dropped: {e}")
+            else:
+                log(f"  failed ({attempts[mid]}/{MAX_ATTEMPTS}): {e}")
             try:
                 tap.clear_working(cid, mid)
             except TapError:

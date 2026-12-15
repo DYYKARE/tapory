@@ -30,6 +30,7 @@ from services.chat import (
     find_grant,
     get_conversation,
     grant_active,
+    grant_valid,
     message_out,
     notify,
     unanswered_questions,
@@ -60,6 +61,12 @@ def _detail(db: Session, c: Conversation, user: User) -> ConversationDetail:
 
 def _grant_for(db: Session, c: Conversation) -> Grant:
     return db.get(Grant, c.grant_id)
+
+
+def _require_grant(db: Session, c: Conversation) -> None:
+    g = _grant_for(db, c)
+    if g is None or not grant_valid(g):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Shared access has ended (revoked or expired); nothing can be answered.")
 
 
 @router.post("", response_model=ConversationDetail, status_code=status.HTTP_201_CREATED)
@@ -143,6 +150,7 @@ def submit_draft(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the person being asked can answer.")
     if c.status != "open":
         raise HTTPException(status.HTTP_409_CONFLICT, "This conversation is closed.")
+    _require_grant(db, c)
     if body.in_reply_to not in {m.id for m in unanswered_questions(c)}:
         raise HTTPException(status.HTTP_409_CONFLICT, "That question is not waiting for an answer.")
     if len(body.content) > settings.max_message_chars:
@@ -168,6 +176,7 @@ def mark_working(cid: int, mid: int, db: Session = Depends(get_db), user: User =
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the person being asked can do this.")
     if c.status != "open" or mid not in {m.id for m in unanswered_questions(c)}:
         raise HTTPException(status.HTTP_409_CONFLICT, "That question is not waiting for an answer.")
+    _require_grant(db, c)
     work.start(c.id, mid)
     notify(c, "working")
 
@@ -199,6 +208,7 @@ def approve(
     """A human sends the agent's answer on (optionally after editing it). Agent tokens cannot call this."""
     c = get_conversation(db, user, cid)
     m = _pending_answer(c, mid, user)
+    _require_grant(db, c)
     final = body.content if body.content is not None else m.content
     if not final.strip():
         raise HTTPException(UNPROCESSABLE, "The answer is empty.")

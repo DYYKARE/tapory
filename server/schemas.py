@@ -203,7 +203,7 @@ class MessageOut(BaseModel):
     seq: int
     role: Literal["question", "answer", "system"]
     content: str
-    status: Literal["delivered", "pending_approval", "rejected"]
+    status: Literal["delivered", "pending_approval", "rejected", "withdrawn"]
     in_reply_to: int | None
     edited: bool
     warnings: list[str]

@@ -7,11 +7,11 @@ from sqlalchemy.orm import Session
 from api.deps import current_user, human_user
 from core.config import settings
 from core.db import get_db
-from models import Grant, User, utcnow
+from models import Conversation, Grant, User, utcnow
 from schemas import GrantIn, GrantOut, ReceivedGrant, UserBrief
 from services.audit import record
-from services.broker import daemons
-from services.chat import grant_active
+from services.broker import daemons, work
+from services.chat import grant_active, notify, withdraw_open
 
 router = APIRouter(prefix="/grants", tags=["grants"])
 
@@ -50,7 +50,12 @@ def revoke_grant(grant_id: int, request: Request, db: Session = Depends(get_db),
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Grant not found")
     if g.revoked_at is None:
         g.revoked_at = utcnow()
+        convs = db.scalars(select(Conversation).where(Conversation.grant_id == g.id, Conversation.status == "open")).all()
+        changed = [c for c in convs if withdraw_open(db, c)]
         db.commit()
+        for c in changed:
+            work.done(c.id)
+            notify(c, "message")
         record(db, request, user, "grant.revoke", "grant", g.id)
 
 

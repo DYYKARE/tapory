@@ -301,6 +301,9 @@ function Bubble({ m, d, me, onDone }: { m: Msg; d: ConvDetail; me: User; onDone:
   if (m.status === "rejected") {
     return <div className="sys-note"><X size={13} /> You declined the draft. {d.asker.name} was told you chose not to answer.</div>;
   }
+  if (m.status === "withdrawn") {
+    return <div className="sys-note"><X size={13} /> Sharing ended, so this draft was withdrawn and nothing was sent.</div>;
+  }
   const by = m.answered_by;
   return (
     <div className="msg right in">
