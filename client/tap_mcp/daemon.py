@@ -162,18 +162,52 @@ def run_once(tap: Tap, attempts: dict[int, int], root: Path = PROJECTS, log=_say
                 pass
     return sent
 
+BEAT_EVERY = 10.0
+
+
+class Loop:
+    """State of the daemon loop; `step()` is one iteration, so tests need no sleeping."""
+
+    def __init__(self, tap: Tap, root: Path = PROJECTS, log=_say, interval: float = 4.0, clock=time.monotonic) -> None:
+        self.tap, self.root, self.log, self.interval, self.clock = tap, root, log, interval, clock
+        self.attempts: dict[int, int] = {}
+        self.last_beat: float | None = None
+        self.last_poll: float | None = None
+        self.active: bool | None = None  # unknown until the first beat
+
+    def _beat(self) -> None:
+        reply = self.tap.heartbeat([])  # the regular beat carries no session titles or paths
+        grants = reply.get("active_grants") if isinstance(reply, dict) else None  # None: older server
+        active = grants is None or grants > 0
+        if self.active is None:
+            self.log(f"active grants: {grants if grants is not None else 'unknown'}")
+        if active != self.active:
+            if not active:
+                self.log("no active grants: idle, beating only (not polling for questions)")
+            elif self.active is False:
+                self.log("a session is shared again: polling for questions")
+        self.active = active
+        if reply and reply.get("send_sessions"):
+            self.tap.heartbeat(scan_sessions(self.root))  # the owner's panel is asking for the list
+
+    def step(self) -> None:
+        now = self.clock()
+        try:
+            if self.last_beat is None or now - self.last_beat >= BEAT_EVERY:
+                self.last_beat = now  # also on failure, so a down server is not hammered
+                self._beat()
+            if self.active is not False and (self.last_poll is None or now - self.last_poll >= self.interval):
+                self.last_poll = now
+                run_once(self.tap, self.attempts, self.root, self.log)
+        except TapError as e:
+            self.log(f"server: {e}")
+        except Exception as e:  # keep the daemon alive
+            self.log(f"unexpected: {e!r}")
+
+
 def serve(tap: Tap, interval: float = 4.0, root: Path = PROJECTS, log=_say) -> None:
-    attempts: dict[int, int] = {}
-    last_beat = 0.0
+    loop = Loop(tap, root, log, interval)
     log("tap daemon running. Questions are answered from sessions you shared; you approve each answer in the panel.")
     while True:
-        try:
-            if time.monotonic() - last_beat > 30:
-                tap.heartbeat(scan_sessions(root))
-                last_beat = time.monotonic()
-            run_once(tap, attempts, root, log)
-        except TapError as e:
-            log(f"server: {e}")
-        except Exception as e:  # keep the daemon alive
-            log(f"unexpected: {e!r}")
-        time.sleep(interval)
+        loop.step()
+        time.sleep(min(interval, 2.0))

@@ -51,16 +51,40 @@ broker = Broker()
 class DaemonRegistry:
     """Which users have a daemon running right now, and the local sessions it reported.
 
-    Session titles stay in memory and are only ever shown back to their owner.
+    Session titles stay in memory, are only ever shown back to their owner, and are held only while
+    the owner's panel keeps asking for them.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, want_ttl: float = 45.0) -> None:
+        self.want_ttl = want_ttl
         self._d: dict[int, dict] = {}
+        self._want: dict[int, float] = {}  # user id -> when the owner's panel last asked for the list
         self._lock = threading.Lock()
+
+    def _wanted(self, user_id: int) -> bool:
+        t = self._want.get(user_id)
+        if t is not None and time.monotonic() - t <= self.want_ttl:
+            return True
+        self._want.pop(user_id, None)
+        if user_id in self._d:
+            self._d[user_id]["sessions"] = []  # nobody asked recently: do not keep titles
+        return False
+
+    def want_sessions(self, user_id: int) -> None:
+        """The owner's panel asked for the session list: ask the daemon to send it for a while."""
+        with self._lock:
+            self._wanted(user_id)  # drops titles left over from an earlier, expired request
+            self._want[user_id] = time.monotonic()
+
+    def wants_sessions(self, user_id: int) -> bool:
+        with self._lock:
+            return self._wanted(user_id)
 
     def beat(self, user_id: int, agent_id: int | None, sessions: list[dict]) -> None:
         with self._lock:
-            self._d[user_id] = {"seen": time.monotonic(), "agent_id": agent_id, "sessions": sessions}
+            # The regular beat carries no list: keep the one we have, so an open picker does not blink.
+            keep = (sessions or self._d.get(user_id, {}).get("sessions", [])) if self._wanted(user_id) else []
+            self._d[user_id] = {"seen": time.monotonic(), "agent_id": agent_id, "sessions": keep}
 
     def online(self, user_id: int, within: float) -> bool:
         with self._lock:
@@ -69,11 +93,14 @@ class DaemonRegistry:
 
     def sessions(self, user_id: int) -> list[dict]:
         with self._lock:
+            if not self._wanted(user_id):
+                return []
             return list(self._d.get(user_id, {}).get("sessions", []))
 
     def clear(self) -> None:
         with self._lock:
             self._d.clear()
+            self._want.clear()
 
 
 daemons = DaemonRegistry()
