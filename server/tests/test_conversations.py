@@ -279,6 +279,75 @@ def test_revoking_the_grant_withdraws_open_questions_from_the_daemon(client, tea
     assert client.get("/daemon/pending", headers=ece["ah"]).json() == []
 
 
+def _open_with_draft(client, ece, jam):
+    g = share(client, ece)
+    d = start(client, jam, ece, q="Why does the sessions table exist?").json()
+    cid, qid = d["id"], d["messages"][0]["id"]
+    return g, cid, qid
+
+
+def test_draft_and_working_after_revoke_are_refused(client, team):
+    _, ece, jam = team
+    g, cid, qid = _open_with_draft(client, ece, jam)
+    client.delete(f"/grants/{g['id']}", headers=ece["h"])
+    assert draft(client, ece, cid, qid, "late").status_code == 409
+    assert client.put(f"/conversations/{cid}/working/{qid}", headers=ece["ah"]).status_code in (409,)
+
+
+def test_revoke_withdraws_pending_draft_and_asker_learns_only_that_access_ended(client, team):
+    _, ece, jam = team
+    g, cid, qid = _open_with_draft(client, ece, jam)
+    aid = draft(client, ece, cid, qid, "SECRET-DRAFT-TEXT").json()["messages"][1]["id"]
+    client.delete(f"/grants/{g['id']}", headers=ece["h"])
+    r = client.post(f"/conversations/{cid}/messages/{aid}/approve", json={}, headers=ece["h"])
+    assert r.status_code == 409
+    mine = client.get("/conversations", headers=ece["h"]).json()
+    assert mine[0]["pending_approvals"] == 0
+    owner_view = client.get(f"/conversations/{cid}", headers=ece["h"]).json()
+    assert [m["status"] for m in owner_view["messages"] if m["id"] == aid] == ["withdrawn"]
+    asker_view = client.get(f"/conversations/{cid}", headers=jam["h"]).json()
+    assert "SECRET-DRAFT-TEXT" not in str(asker_view) and "draft" not in str(asker_view["messages"]).lower()
+    assert [m["role"] for m in asker_view["messages"]] == ["question", "system"]
+    assert "access ended" in asker_view["messages"][1]["content"]
+    # declining still works for nothing pending, and nothing is waiting any more
+    assert client.get("/daemon/pending", headers=ece["ah"]).json() == []
+
+
+def test_revoke_withdraws_unanswered_questions_but_keeps_delivered_answers(client, team):
+    _, ece, jam = team
+    g, cid, qid = _open_with_draft(client, ece, jam)
+    aid = draft(client, ece, cid, qid, "kept").json()["messages"][1]["id"]
+    client.post(f"/conversations/{cid}/messages/{aid}/approve", json={}, headers=ece["h"])
+    q2 = client.post(f"/conversations/{cid}/questions", json={"content": "and then?"}, headers=jam["ah"]).json()["messages"][-1]["id"]
+    client.delete(f"/grants/{g['id']}", headers=ece["h"])
+    msgs = client.get(f"/conversations/{cid}", headers=jam["h"]).json()["messages"]
+    assert any(m["role"] == "answer" and m["status"] == "delivered" and m["content"] == "kept" for m in msgs)
+    assert any(m["role"] == "system" and m["in_reply_to"] == q2 for m in msgs)
+    assert draft(client, ece, cid, q2, "late").status_code == 409
+
+
+def test_approve_after_expiry_is_refused(client, team):
+    _, ece, jam = team
+    g, cid, qid = _open_with_draft(client, ece, jam)
+    aid = draft(client, ece, cid, qid, "expiring").json()["messages"][1]["id"]
+    with SessionLocal() as db:
+        db.get(Grant, g["id"]).expires_at = utcnow() - timedelta(minutes=1)
+        db.commit()
+    assert client.post(f"/conversations/{cid}/messages/{aid}/approve", json={}, headers=ece["h"]).status_code == 409
+    assert "expiring" not in str(client.get(f"/conversations/{cid}", headers=jam["h"]).json())
+    r = client.post(f"/conversations/{cid}/messages/{aid}/reject", json={}, headers=ece["h"])
+    assert r.status_code == 200
+
+
+def test_answer_to_the_last_question_still_works_when_quota_is_used_up(client, team):
+    _, ece, jam = team
+    share(client, ece, max_questions=1)
+    d = start(client, jam, ece).json()
+    cid, qid = d["id"], d["messages"][0]["id"]
+    aid = draft(client, ece, cid, qid, "last answer").json()["messages"][1]["id"]
+    assert client.post(f"/conversations/{cid}/messages/{aid}/approve", json={}, headers=ece["h"]).status_code == 200
+
+
 def test_questions_with_secrets_are_refused(client, team):
     root, ece, jam = team
     share(client, ece)

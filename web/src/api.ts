@@ -81,7 +81,7 @@ export type Msg = {
   seq: number;
   role: "question" | "answer" | "system";
   content: string;
-  status: "delivered" | "pending_approval" | "rejected";
+  status: "delivered" | "pending_approval" | "rejected" | "withdrawn";
   in_reply_to: number | null;
   edited: boolean;
   warnings: string[];

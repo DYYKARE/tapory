@@ -285,3 +285,22 @@ def test_daemon_reports_working_while_answering_and_clears_it_on_failure(world, 
     assert daemon.run_once(kb_ece, {}, world["root"], log=lambda *_: None) == 0
     assert seen["during_failure"] == 1
     assert c.get(f"/conversations/{cid}", headers=p["mert"]["h"]).json()["working"] == []
+
+
+def test_daemon_drops_a_question_when_sharing_ended_mid_answer(world, monkeypatch):
+    c, p = world["c"], world["p"]
+    g = c.post("/grants", json={"session_id": SID, "repo": "api"}, headers=p["ece"]["h"]).json()
+    as_agent(monkeypatch, p["mert"])
+    server.ask_teammate("ece", "Why does the sessions table exist?", repo="api", wait_seconds=0)
+
+    def revoke_while_answering(item, root):
+        c.delete(f"/grants/{g['id']}", headers=p["ece"]["h"])
+        return "late draft"
+
+    monkeypatch.setattr(daemon, "answer", revoke_while_answering)
+    attempts, logs = {}, []
+    assert daemon.run_once(Tap(http=p["ece"]["agent"]), attempts, world["root"], log=logs.append) == 0
+    assert any("dropped" in m for m in logs) and not any("failed" in m for m in logs)
+    assert list(attempts.values()) == [daemon.MAX_ATTEMPTS]  # never retried
+    cid = c.get("/conversations", headers=p["mert"]["h"]).json()[0]["id"]
+    assert "access ended" in server.check_answer(cid, wait_seconds=0)

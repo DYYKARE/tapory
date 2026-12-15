@@ -16,4 +16,5 @@ Initial public release.
 - GitHub Actions (lint, tests, web build, Docker build and scan, CodeQL) and Dependabot.
 - `tap logout` removes the saved token from this machine and keeps the saved server URL.
 - `tap --version` prints the installed version of the client.
+- Drafts and approvals are refused once a grant is revoked or expired; revoking also withdraws open questions and unsent drafts.
 - `.editorconfig` and a `.pre-commit-config.yaml` (ruff and whitespace checks) for contributors.

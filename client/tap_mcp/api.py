@@ -9,7 +9,9 @@ import httpx
 CONFIG_PATH = Path(os.environ.get("TAP_CONFIG", Path.home() / ".config" / "tap" / "config.json"))
 
 class TapError(Exception):
-    pass
+    def __init__(self, message: str = "", status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
 
 def load_config() -> dict:
     cfg = {}
@@ -64,7 +66,7 @@ class Tap:
                 detail = r.json().get("detail", r.text)
             except ValueError:
                 detail = r.text
-            raise TapError(f"{r.status_code}: {detail}")
+            raise TapError(f"{r.status_code}: {detail}", r.status_code)
         return None if r.status_code == 204 else r.json()
 
 

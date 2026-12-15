@@ -168,7 +168,7 @@ class Message(Base):
     seq: Mapped[int] = mapped_column()
     role: Mapped[str] = mapped_column(String(10))
     content: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(20), default="delivered")  # delivered | pending_approval | rejected
+    status: Mapped[str] = mapped_column(String(20), default="delivered")  # delivered | pending_approval | rejected | withdrawn
     in_reply_to: Mapped[int | None] = mapped_column(default=None)
     author_agent_id: Mapped[int | None] = mapped_column(default=None)
     approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
