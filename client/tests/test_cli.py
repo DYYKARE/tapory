@@ -1,3 +1,4 @@
+import importlib.metadata
 import json
 import os
 import sys
@@ -137,3 +138,35 @@ def test_logout_warns_that_tap_token_still_wins(config, capsys, monkeypatch):
     monkeypatch.setenv("TAP_TOKEN", "tpr_from_env")
     assert cli.cmd_logout(args()) == 0
     assert "TAP_TOKEN is still set" in capsys.readouterr().out
+
+
+def test_version_prints_the_installed_version(monkeypatch, capsys):
+    monkeypatch.setattr(importlib.metadata, "version", lambda name: "9.8.7" if name == "tap-mcp" else "")
+    monkeypatch.setattr(sys, "argv", ["tap", "--version"])
+    with pytest.raises(SystemExit) as exit_:
+        cli.main()
+    assert exit_.value.code == 0
+    assert capsys.readouterr().out == "tap 9.8.7\n"
+
+
+def _not_installed(name):
+    raise importlib.metadata.PackageNotFoundError(name)
+
+
+def test_version_says_unknown_when_the_package_is_not_installed(monkeypatch, capsys):
+    monkeypatch.setattr(importlib.metadata, "version", _not_installed)
+    monkeypatch.setattr(sys, "argv", ["tap", "--version"])
+    with pytest.raises(SystemExit) as exit_:
+        cli.main()
+    assert exit_.value.code == 0
+    assert capsys.readouterr().out == "tap unknown\n"
+
+
+def test_other_commands_still_run_without_package_metadata(monkeypatch, capsys):
+    # The parser is built for every command, so a missing version must not stop them.
+    monkeypatch.setattr(importlib.metadata, "version", _not_installed)
+    monkeypatch.setattr(sys, "argv", ["tap", "--help"])
+    with pytest.raises(SystemExit) as exit_:
+        cli.main()
+    assert exit_.value.code == 0
+    assert "usage: tap" in capsys.readouterr().out
