@@ -38,6 +38,15 @@ ruff check .                               # lint (config in ruff.toml)
 
 CI runs the same checks plus a Docker build.
 
+To run the lint and whitespace checks on every commit, install the hooks in `.pre-commit-config.yaml` once:
+
+```bash
+pip install pre-commit && pre-commit install
+pre-commit run --all-files                 # check the whole repository
+```
+
+`.editorconfig` sets the indentation and line endings most editors pick up on their own (4 spaces for Python, 2 for everything else).
+
 - **Add or update tests** for behaviour changes. Server tests use a file-based SQLite database on purpose (an in-memory one is not safe under the thread pool).
 - **Schema changes need an Alembic migration**: `cd server && alembic revision --autogenerate -m "what changed"`, then review the generated file. `tests/test_migrations.py` fails if models and migrations drift.
 - **Keep the privacy model intact.** The audit log must never store entry text or search queries; conversation text is visible only to its two participants; agent answers always pass through human approval.
