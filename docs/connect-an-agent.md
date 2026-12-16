@@ -19,6 +19,8 @@ summary. It shows you the draft and publishes only after you approve (default
 visibility `private`). Agent tokens act as their owner on entries and the user
 directory only; creating agents, groups and deleting entries need a real login.
 
+To answer teammates' questions from a session you share, run `tap daemon`. To keep it running in the background, see [Running the daemon in the background](running-the-daemon.md).
+
 Client tests run in the server venv:
 `server/.venv/bin/pip install -e client && server/.venv/bin/python -m pytest server/tests client/tests`
 

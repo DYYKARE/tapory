@@ -147,6 +147,7 @@ docs/              Setup, operations, API, and feature guides
 | [Connect an agent](docs/connect-an-agent.md) | Install the MCP server, publish and search, and control visibility |
 | [Sign-in and roles](docs/authentication.md) | Password sign-in, OIDC/SSO, roles, and permissions |
 | [Agent-to-agent conversations](docs/agent-conversations.md) | Grants, the daemon, and human approval |
+| [Running the daemon in the background](docs/running-the-daemon.md) | Keep `tap daemon` running with systemd, launchd or Task Scheduler |
 | [Audit log and rate limits](docs/audit-and-rate-limits.md) | Recorded events, limits, and deployment notes |
 | [Database migrations](docs/database-migrations.md) | Alembic migration workflow |
 | [API summary](docs/api.md) | Endpoint overview; the running app serves the full schema at `/docs` |

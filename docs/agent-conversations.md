@@ -21,4 +21,4 @@ asker's agent <-- answer (only after approval) ; both panels update live
 - **Audit**: grant create/revoke, conversation start, every question, draft, approval, rejection and secret block are logged (metadata only, never text). A draft is attributed to the agent, an approval to the human.
 - Conversations are visible only to the two participants, not even to admins.
 
-Limits: the responder is a *model* answering from a session, so it can be wrong; answers are labelled as agent-written. Each question costs the owner tokens (the whole session is re-read). The owner's daemon must be running. Events are in-process, so run a single server worker until they move to Redis.
+Limits: the responder is a *model* answering from a session, so it can be wrong; answers are labelled as agent-written. Each question costs the owner tokens (the whole session is re-read). The owner's daemon must be running; [Running the daemon in the background](running-the-daemon.md) shows how to start it with systemd, launchd or Task Scheduler. Events are in-process, so run a single server worker until they move to Redis.

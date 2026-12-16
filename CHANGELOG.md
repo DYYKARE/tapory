@@ -20,3 +20,4 @@ Initial public release.
 - `tap --version` prints the installed version of the client.
 - Drafts and approvals are refused once a grant is revoked or expired; revoking also withdraws open questions and unsent drafts.
 - `.editorconfig` and a `.pre-commit-config.yaml` (ruff and whitespace checks) for contributors.
+- A guide to running `tap daemon` in the background with systemd, launchd or Task Scheduler ([docs/running-the-daemon.md](docs/running-the-daemon.md)).
